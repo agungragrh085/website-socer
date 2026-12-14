@@ -1,0 +1,177 @@
+body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: white; }
+
+.bg-stadium {
+  background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 1)),
+    url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+  background-size: cover;
+  background-position: center;
+}
+
+.hide { display: none !important; }
+
+.nav-tab { transition: all 0.3s ease; border-bottom: 2px solid transparent; cursor: pointer; padding-bottom: 4px; }
+.nav-tab:hover { color: #fbbf24; }
+.nav-tab.active { border-bottom: 2px solid #fbbf24; color: #fbbf24; }
+
+.live-dot { animation: pulse 1.5s infinite; }
+@keyframes pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.competition-logo, .team-logo-small { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; }
+.team-logo-large { width: 80px; height: 80px; object-fit: contain; }
+
+.modal { display: none; }
+.modal.active { display: flex; }
+
+/* ==== LAPANGAN (pakai SVG vektor gambar 2) ==== */
+.pitch-container {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 2 / 3;
+  background-image: url('../img/pitch-field.svg');
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-radius: 8px;
+  border: 2px solid #1b5e20;
+  overflow: hidden;
+  margin: 0 auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.player-dot {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: bold;
+  color: white;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+  cursor: grab;
+  user-select: none;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  z-index: 10;
+  transition: transform 0.1s;
+  background-color: #1e293b;
+}
+.player-dot:active { cursor: grabbing; z-index: 20; transform: translate(-50%, -50%) scale(1.1); }
+.player-dot.team-a { border-color: #10b981; }
+.player-dot.team-b { border-color: #3b82f6; }
+
+.player-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #fff; margin-bottom: 1px; }
+.player-label {
+  position: absolute;
+  top: 44px;
+  white-space: nowrap;
+  font-size: 9px;
+  background: rgba(15, 23, 42, 0.85);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: white;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.player-rating { color: #fbbf24; font-weight: bold; font-size: 9px; margin-bottom: 1px; }
+
+.delete-btn {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: #ef4444;
+  color: white;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  border: 1px solid white;
+  z-index: 30;
+  display: none;
+}
+body.is-admin .delete-btn { display: flex; }
+
+/* ==== BAGAN CUSTOM ==== */
+#custom-bracket-area {
+  position: relative;
+  width: 100%;
+  min-height: 600px;
+  background-color: rgba(15, 23, 42, 0.5);
+  border: 2px dashed #334155;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.bracket-node {
+  position: absolute;
+  width: 200px;
+  min-width: 120px;
+  min-height: 80px;
+  background-color: #0f172a;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+  resize: both;
+  overflow: auto;
+  cursor: move;
+}
+.bracket-node::-webkit-resizer { background-color: #fbbf24; border-radius: 4px; }
+
+.bracket-input-title {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed #475569;
+  color: #fbbf24;
+  text-align: center;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  width: 100%;
+  outline: none;
+  margin-bottom: 8px;
+}
+.bracket-input-team {
+  background: transparent;
+  border: none;
+  color: white;
+  font-weight: bold;
+  font-size: 12px;
+  width: 100%;
+  outline: none;
+}
+.bracket-input-score {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #fbbf24;
+  text-align: center;
+  font-weight: bold;
+  font-size: 12px;
+  width: 40px;
+  border-radius: 4px;
+  outline: none;
+}
+.bracket-input-title:focus,
+.bracket-input-team:focus,
+.bracket-input-score:focus {
+  border-bottom: 1px solid #fbbf24;
+}

@@ -76,32 +76,32 @@
     </main>
 
     <!-- ================= PAGE: BAGAN ================= -->
-    <main id="page-bracket" class="hide flex-grow bg-stadium pt-8 px-4 pb-10">
+    <main id="page-bracket" class="hide flex-grow bg-stadium pt-6 sm:pt-8 px-2 sm:px-4 pb-10">
       <div class="max-w-7xl mx-auto">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <h2 class="text-2xl font-bold text-amber-500 flex items-center gap-2">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+          <h2 class="text-xl sm:text-2xl font-bold text-amber-500 flex items-center gap-2">
             <i class="fa-solid fa-sitemap"></i> Bagan Turnamen
           </h2>
-          <div class="flex items-center gap-2">
-            <button id="btn-prev-round" onclick="Bracket.scroll(-1)" class="bracket-nav-btn left hidden sm:flex" title="Geser Kiri">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-prev-round" onclick="Bracket.scrollRound(-1)" class="bracket-nav-btn" title="Geser ke babak kiri">
               <i class="fa-solid fa-chevron-left"></i>
             </button>
-            <button id="btn-next-round" onclick="Bracket.scroll(1)" class="bracket-nav-btn right hidden sm:flex" title="Geser Kanan">
+            <button id="btn-next-round" onclick="Bracket.scrollRound(1)" class="bracket-nav-btn" title="Geser ke babak kanan">
               <i class="fa-solid fa-chevron-right"></i>
             </button>
-            <button onclick="Bracket.addNode()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-sm transition shadow-lg items-center gap-2" id="btn-add-bracket">
-              <i class="fa-solid fa-plus"></i> Tambah Pertandingan Babak
+            <button onclick="Bracket.addNode()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-xs sm:text-sm transition shadow-lg items-center gap-2" id="btn-add-bracket">
+              <i class="fa-solid fa-plus"></i> Tambah Babak
             </button>
           </div>
         </div>
     
-        <div class="bg-[#1e293b]/95 backdrop-blur-md rounded-xl p-4 sm:p-6 shadow-2xl border border-gray-700">
-          <p class="text-xs text-gray-400 mb-4 hidden" id="bracket-hint">
-            <i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Klik kartu untuk edit skor/tim, gunakan tombol tambah babak, dan geser dengan tombol panah.
+        <div class="bg-[#1e293b]/95 backdrop-blur-md rounded-xl p-3 sm:p-5 shadow-2xl border border-gray-700">
+          <p class="text-xs text-gray-400 mb-3 hidden" id="bracket-hint">
+            <i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Geser kartu bebas, edit teks/skor/tanggal, klik ikon rantai untuk menghubungkan kartu.
           </p>
     
-          <div class="bracket-wrapper relative">
-            <div id="bracket-track" class="bracket-track"></div>
+          <div id="bracket-wrapper" class="bracket-wrapper">
+            <div id="bracket-canvas" class="bracket-canvas"></div>
           </div>
         </div>
       </div>

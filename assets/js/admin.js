@@ -1,15 +1,21 @@
 window.Admin = {
   login(e) {
     e.preventDefault();
-    const pass = document.getElementById('adminPass').value;
+    const passInput = document.getElementById('adminPass');
+    const pass = passInput ? passInput.value : '';
+
     if (pass === CONFIG.ADMIN_PASSWORD) {
       APP_STATE.isAdmin = true;
       document.body.classList.add('is-admin');
+      StorageService.saveSession();
 
       const btnLogin = document.getElementById('btn-login');
       const indicator = document.getElementById('admin-indicator');
       if (btnLogin) btnLogin.classList.add('hide');
-      if (indicator) { indicator.classList.remove('hidden'); indicator.classList.add('flex'); }
+      if (indicator) {
+        indicator.classList.remove('hidden');
+        indicator.classList.add('flex');
+      }
 
       UI.closeModal('loginModal');
       Matches.renderLanding();
@@ -17,20 +23,44 @@ window.Admin = {
     } else {
       alert('Password Salah! (' + CONFIG.ADMIN_PASSWORD + ')');
     }
-    const passInput = document.getElementById('adminPass');
     if (passInput) passInput.value = '';
   },
 
   logout() {
     APP_STATE.isAdmin = false;
     document.body.classList.remove('is-admin');
+    StorageService.saveSession();
 
     const btnLogin = document.getElementById('btn-login');
     const indicator = document.getElementById('admin-indicator');
     if (btnLogin) btnLogin.classList.remove('hide');
-    if (indicator) { indicator.classList.add('hidden'); indicator.classList.remove('flex'); }
+    if (indicator) {
+      indicator.classList.add('hidden');
+      indicator.classList.remove('flex');
+    }
 
     App.switchPage('landing');
+  },
+
+  syncAdminUI() {
+    const btnLogin = document.getElementById('btn-login');
+    const indicator = document.getElementById('admin-indicator');
+
+    if (APP_STATE.isAdmin) {
+      document.body.classList.add('is-admin');
+      if (btnLogin) btnLogin.classList.add('hide');
+      if (indicator) {
+        indicator.classList.remove('hidden');
+        indicator.classList.add('flex');
+      }
+    } else {
+      document.body.classList.remove('is-admin');
+      if (btnLogin) btnLogin.classList.remove('hide');
+      if (indicator) {
+        indicator.classList.add('hidden');
+        indicator.classList.remove('flex');
+      }
+    }
   },
 
   async save(e) {

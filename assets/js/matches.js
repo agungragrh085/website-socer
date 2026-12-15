@@ -15,6 +15,22 @@ window.Matches = {
     };
   },
 
+  isFavorite(id) {
+    return APP_STATE.favorites.includes(id);
+  },
+
+  toggleFavorite(id, event) {
+    if (event) event.stopPropagation();
+    const idx = APP_STATE.favorites.indexOf(id);
+    if (idx >= 0) {
+      APP_STATE.favorites.splice(idx, 1);
+    } else {
+      APP_STATE.favorites.push(id);
+    }
+    StorageService.save();
+    Matches.renderLanding();
+  },
+
   renderLanding() {
     const container = document.getElementById('match-list-container');
     if (!container) return;
@@ -61,6 +77,7 @@ window.Matches = {
         const timeEnd = Utils.formatTime(m.scheduleEnd);
         const logoA = m.logoA || CONFIG.DEFAULT_LOGO;
         const logoB = m.logoB || CONFIG.DEFAULT_LOGO;
+        const fav = Matches.isFavorite(m.id);
 
         html += `<div onclick="App.openMatch('${m.id}')" class="flex items-center justify-between px-3 sm:px-4 py-3 border-b border-gray-700/50 hover:bg-gray-800/50 cursor-pointer transition group">
           <div class="w-20 sm:w-24 flex items-center gap-2">
@@ -76,7 +93,9 @@ window.Matches = {
             <span class="truncate max-w-[80px] sm:max-w-none">${m.teamB}</span>
           </div>
           <div class="flex items-center gap-2 sm:gap-3 w-12 sm:w-16 justify-end">
-            <i class="fa-regular fa-star text-gray-500"></i>
+            <button onclick="Matches.toggleFavorite('${m.id}', event)" title="Favorit" class="hover:scale-125 transition">
+              <i class="${fav ? 'fa-solid text-amber-400' : 'fa-regular text-gray-500'} fa-star"></i>
+            </button>
           </div>
         </div>`;
       });
@@ -155,7 +174,7 @@ window.Matches = {
   },
 
   deleteCurrent() {
-    if (!APP_STATE.currentMatchId) return;
+    if (!APP_STATE.currentMatchId) return alert('Tidak ada pertandingan yang dipilih.');
     if (!confirm('Apakah Anda yakin ingin menghapus pertandingan ini secara permanen?')) return;
     delete APP_STATE.matchesData[APP_STATE.currentMatchId];
     StorageService.save();

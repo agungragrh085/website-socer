@@ -43,7 +43,13 @@ window.App = {
     } else if (page === 'bracket') {
       const nav = document.getElementById('nav-bracket');
       if (nav) nav.classList.add('active');
+
+      // ==== BAGIAN YANG DIPERBARUI ====
+      Bracket.currentIndex = 0;
+      const track = document.getElementById('bracket-track');
+      if (track) track.style.transform = 'translateX(0px)';
       Bracket.render();
+      // ================================
     } else if (page === 'history') {
       const nav = document.getElementById('nav-history');
       if (nav) nav.classList.add('active');

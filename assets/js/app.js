@@ -2,6 +2,7 @@ window.App = {
   init() {
     StorageService.load();
     App.bindGlobalErrors();
+    Admin.syncAdminUI();
     App.switchPage('landing');
 
     setInterval(() => {

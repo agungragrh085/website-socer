@@ -4,7 +4,9 @@ window.CONFIG = {
   AVATAR_URL: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
   STORAGE_KEYS: {
     MATCHES: 'unwahas_matches_bracket_v1',
-    BRACKET: 'unwahas_bracket_bracket_v1'
+    BRACKET: 'unwahas_bracket_bracket_v1',
+    FAVORITES: 'unwahas_favorites_v1',
+    ADMIN_SESSION: 'unwahas_admin_session_v1'
   },
   ADMIN_PASSWORD: 'admin123'
 };
@@ -12,6 +14,7 @@ window.CONFIG = {
 window.APP_STATE = {
   matchesData: {},
   bracketData: [],
+  favorites: [],
   isAdmin: false,
   currentMatchId: null,
   currentCategory: 'live',

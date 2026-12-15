@@ -23,6 +23,13 @@ window.App = {
     });
   },
 
+  // === TAMBAHAN: fix error tombol Keluar ===
+  logoutAdmin() {
+    if (window.Admin && typeof Admin.logout === 'function') {
+      Admin.logout();
+    }
+  },
+
   switchPage(page) {
     ['landing', 'bracket', 'history', 'user', 'admin'].forEach(p => {
       const el = document.getElementById(`page-${p}`);
@@ -44,12 +51,12 @@ window.App = {
       const nav = document.getElementById('nav-bracket');
       if (nav) nav.classList.add('active');
 
-      // ==== BAGIAN YANG DIPERBARUI ====
-      Bracket.currentIndex = 0;
-      const track = document.getElementById('bracket-track');
-      if (track) track.style.transform = 'translateX(0px)';
-      Bracket.render();
-      // ================================
+      // ==== DIPERBARUI UNTUK BAGAN FREE-CANVAS ====
+      if (window.Bracket) {
+        Bracket.connectingFrom = null;
+        Bracket.render();
+      }
+      // ============================================
     } else if (page === 'history') {
       const nav = document.getElementById('nav-history');
       if (nav) nav.classList.add('active');
@@ -152,7 +159,9 @@ window.App = {
         document.getElementById('user-formationB').innerText = 'Formasi Futsal';
       }
 
-      const formData = (data.formation && data.formation.A.length > 0) ? data.formation : Pitch.getDefaultFormation(data.category);
+      const formData = (data.formation && data.formation.A.length > 0)
+        ? data.formation
+        : Pitch.getDefaultFormation(data.category);
       Pitch.renderUser(formData);
       App.switchPage('user');
     }

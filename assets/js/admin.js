@@ -61,6 +61,10 @@ window.Admin = {
         indicator.classList.remove('flex');
       }
     }
+    onCategoryChange(category) {
+      APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
+      Pitch.renderAdmin();
+    },
   },
 
   async save(e) {

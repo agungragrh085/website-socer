@@ -18,34 +18,49 @@
 
     <!-- ================= NAVBAR ================= -->
     <nav class="bg-[#1e293b]/90 backdrop-blur-md border-b border-gray-700 sticky top-0 z-50">
-      <div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
-        <div class="flex items-center gap-2 cursor-pointer transition transform hover:scale-105" onclick="App.switchPage('landing')">
-          <div class="bg-amber-500 text-black font-black px-2 py-1 rounded shadow-md">UWH</div>
-          <span class="text-xl font-bold tracking-wider hidden sm:block">UNWAHAS</span>
+      <div class="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex justify-between items-center gap-2">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="App.switchPage('landing')">
+          <div class="bg-amber-500 text-black font-black px-2 py-1 rounded shadow-md text-sm">UWH</div>
+          <span class="text-base sm:text-xl font-bold tracking-wider hidden sm:block">UNWAHAS</span>
         </div>
-
-        <div class="flex items-center gap-4 sm:gap-6">
-          <div class="nav-scroll text-sm font-semibold text-gray-300 max-w-[42vw] md:max-w-none">
-            <a href="#" id="nav-live" class="nav-tab active" onclick="App.filterCategory('live')">Live</a>
-            <a href="#" id="nav-sepakbola" class="nav-tab" onclick="App.filterCategory('sepakbola')">Sepakbola</a>
-            <a href="#" id="nav-futsal" class="nav-tab" onclick="App.filterCategory('futsal')">Futsal</a>
-            <a href="#" id="nav-bracket" class="nav-tab" onclick="App.switchPage('bracket')">Bagan</a>
-            <a href="#" id="nav-history" class="nav-tab" onclick="App.switchPage('history')">History</a>
-          </div>
-
+    
+        <!-- Menu Desktop -->
+        <div class="hidden md:flex items-center gap-5 text-sm font-semibold text-gray-300">
+          <a href="#" id="nav-live" class="nav-tab active" onclick="App.filterCategory('live')">Live</a>
+          <a href="#" id="nav-sepakbola" class="nav-tab" onclick="App.filterCategory('sepakbola')">Sepakbola</a>
+          <a href="#" id="nav-futsal" class="nav-tab" onclick="App.filterCategory('futsal')">Futsal</a>
+          <a href="#" id="nav-bracket" class="nav-tab" onclick="App.switchPage('bracket')">Bagan</a>
+          <a href="#" id="nav-history" class="nav-tab" onclick="App.switchPage('history')">History</a>
+        </div>
+    
+        <div class="flex items-center gap-2">
           <div id="admin-indicator" class="hidden items-center gap-2">
-            <span class="bg-emerald-500/20 border border-emerald-500/50 px-3 py-1 rounded-full text-xs text-emerald-400">
+            <span class="bg-emerald-500/20 border border-emerald-500/50 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs text-emerald-400">
               <i class="fa-solid fa-shield-halved mr-1"></i> Admin
             </span>
-            <button onclick="Admin.logout()" class="bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white border border-red-500/50 px-3 py-1 rounded-full text-xs font-bold transition">
+            <button onclick="Admin.logout()" class="bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white border border-red-500/50 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold transition">
               <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
             </button>
           </div>
-
-          <button id="btn-login" onclick="UI.openModal('loginModal')" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-3 sm:px-4 py-1.5 rounded text-xs sm:text-sm transition transform hover:scale-105 shadow-md">
-            Admin Login
+    
+          <button id="btn-login" onclick="UI.openModal('loginModal')" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-2.5 sm:px-4 py-1.5 rounded text-xs sm:text-sm transition shadow-md">
+            Login
+          </button>
+    
+          <!-- Tombol Hamburger HP -->
+          <button id="btn-hamburger" onclick="toggleMobileMenu()" class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg bg-[#0f172a] border border-gray-600 text-amber-400">
+            <i class="fa-solid fa-bars text-lg"></i>
           </button>
         </div>
+      </div>
+    
+      <!-- Menu Dropdown HP -->
+      <div id="mobile-menu" class="hidden md:hidden border-t border-gray-700 bg-[#0f172a] px-3 py-2 space-y-1">
+        <a href="#" onclick="App.filterCategory('live'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Live</a>
+        <a href="#" onclick="App.filterCategory('sepakbola'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Sepakbola</a>
+        <a href="#" onclick="App.filterCategory('futsal'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Futsal</a>
+        <a href="#" onclick="App.switchPage('bracket'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Bagan</a>
+        <a href="#" onclick="App.switchPage('history'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">History</a>
       </div>
     </nav>
 
@@ -313,5 +328,13 @@
     <script src="assets/js/matches.js"></script>
     <script src="assets/js/admin.js"></script>
     <script src="assets/js/app.js"></script>
+    <script>
+    window.toggleMobileMenu = function(force) {
+      const menu = document.getElementById('mobile-menu');
+      if (!menu) return;
+      if (typeof force === 'boolean') menu.classList.toggle('hidden', !force);
+      else menu.classList.toggle('hidden');
+    };
+  </script>
   </body>
 </html>

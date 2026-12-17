@@ -1,5 +1,7 @@
 window.Matches = {
   getDefaultMatches() {
+    const futsalForm = Pitch.getDefaultFormation('futsal');
+    const sepakForm = Pitch.getDefaultFormation('sepakbola');
     return {
       'm_default': {
         competition: 'Final Piala Dunia',
@@ -10,7 +12,18 @@ window.Matches = {
         compLogo: CONFIG.DEFAULT_TROPHY,
         trophyImg: CONFIG.DEFAULT_TROPHY,
         category: 'sepakbola',
-        formation: Pitch.getDefaultFormation('sepakbola')
+        formation: sepakForm
+      },
+      'm_futsal_default': {
+        competition: 'Liga Futsal UNWAHAS',
+        scheduleStart: '2024-11-21T19:00',
+        scheduleEnd: '2024-11-21T21:00',
+        teamA: 'Futsal A', logoA: CONFIG.DEFAULT_LOGO, scoreA: 0,
+        teamB: 'Futsal B', logoB: CONFIG.DEFAULT_LOGO, scoreB: 0,
+        compLogo: CONFIG.DEFAULT_TROPHY,
+        trophyImg: CONFIG.DEFAULT_TROPHY,
+        category: 'futsal',
+        formation: futsalForm
       }
     };
   },
@@ -44,8 +57,9 @@ window.Matches = {
       const m = matches[key];
       const status = Utils.getAutoStatus(m);
       if (status === 'finished') return false;
+      const cat = m.category || 'sepakbola';
       if (APP_STATE.currentCategory === 'live') return true;
-      return m.category === APP_STATE.currentCategory;
+      return cat === APP_STATE.currentCategory;
     });
 
     if (filtered.length === 0) {
@@ -110,8 +124,14 @@ window.Matches = {
     container.innerHTML = '';
 
     const matches = APP_STATE.matchesData || {};
-    const finished = Object.keys(matches).filter(key => Utils.getAutoStatus(matches[key]) === 'finished');
-
+    const finished = Object.keys(matches).filter(key => {
+      const m = matches[key];
+      if (Utils.getAutoStatus(m) !== 'finished') return false;
+      const cat = m.category || 'sepakbola';
+      if (APP_STATE.currentCategory === 'live') return true;
+      return cat === APP_STATE.currentCategory;
+    });
+    
     if (finished.length === 0) {
       container.innerHTML = `<div class="p-8 text-center text-gray-500 italic">Belum ada pertandingan yang selesai.</div>`;
       return;
@@ -154,24 +174,27 @@ window.Matches = {
     container.innerHTML = table;
   },
 
-  addNew() {
-    const newId = 'm_' + Date.now();
-    const now = new Date();
-    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-
-    APP_STATE.matchesData[newId] = {
-      competition: 'Kompetisi Baru',
-      scheduleStart: Utils.formatISO(now),
-      scheduleEnd: Utils.formatISO(tomorrow),
-      teamA: 'Tim A', logoA: '', scoreA: 0,
-      teamB: 'Tim B', logoB: '', scoreB: 0,
-      compLogo: '', trophyImg: CONFIG.DEFAULT_TROPHY,
-      category: 'sepakbola',
-      formation: Pitch.getDefaultFormation('sepakbola')
-    };
-    StorageService.save();
-    App.openMatch(newId);
-  },
+    addNew() {
+      const newId = 'm_' + Date.now();
+      const now = new Date();
+      const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      const category = APP_STATE.currentCategory === 'futsal' ? 'futsal' : 'sepakbola';
+    
+      APP_STATE.matchesData[newId] = {
+        competition: category === 'futsal' ? 'Kompetisi Futsal Baru' : 'Kompetisi Sepakbola Baru',
+        scheduleStart: Utils.formatISO(now),
+        scheduleEnd: Utils.formatISO(tomorrow),
+        teamA: category === 'futsal' ? 'Tim Futsal A' : 'Tim A',
+        logoA: '', scoreA: 0,
+        teamB: category === 'futsal' ? 'Tim Futsal B' : 'Tim B',
+        logoB: '', scoreB: 0,
+        compLogo: '', trophyImg: CONFIG.DEFAULT_TROPHY,
+        category,
+        formation: Pitch.getDefaultFormation(category)
+      };
+      StorageService.save();
+      App.openMatch(newId);
+    }
 
   deleteCurrent() {
     if (!APP_STATE.currentMatchId) return alert('Tidak ada pertandingan yang dipilih.');

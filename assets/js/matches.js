@@ -2,6 +2,7 @@ window.Matches = {
   getDefaultMatches() {
     const futsalForm = Pitch.getDefaultFormation('futsal');
     const sepakForm = Pitch.getDefaultFormation('sepakbola');
+
     return {
       'm_default': {
         competition: 'Final Piala Dunia',
@@ -29,11 +30,12 @@ window.Matches = {
   },
 
   isFavorite(id) {
-    return APP_STATE.favorites.includes(id);
+    return Array.isArray(APP_STATE.favorites) && APP_STATE.favorites.includes(id);
   },
 
   toggleFavorite(id, event) {
     if (event) event.stopPropagation();
+    if (!Array.isArray(APP_STATE.favorites)) APP_STATE.favorites = [];
     const idx = APP_STATE.favorites.indexOf(id);
     if (idx >= 0) {
       APP_STATE.favorites.splice(idx, 1);
@@ -57,6 +59,7 @@ window.Matches = {
       const m = matches[key];
       const status = Utils.getAutoStatus(m);
       if (status === 'finished') return false;
+
       const cat = m.category || 'sepakbola';
       if (APP_STATE.currentCategory === 'live') return true;
       return cat === APP_STATE.currentCategory;
@@ -131,7 +134,7 @@ window.Matches = {
       if (APP_STATE.currentCategory === 'live') return true;
       return cat === APP_STATE.currentCategory;
     });
-    
+
     if (finished.length === 0) {
       container.innerHTML = `<div class="p-8 text-center text-gray-500 italic">Belum ada pertandingan yang selesai.</div>`;
       return;
@@ -174,27 +177,27 @@ window.Matches = {
     container.innerHTML = table;
   },
 
-    addNew() {
-      const newId = 'm_' + Date.now();
-      const now = new Date();
-      const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-      const category = APP_STATE.currentCategory === 'futsal' ? 'futsal' : 'sepakbola';
-    
-      APP_STATE.matchesData[newId] = {
-        competition: category === 'futsal' ? 'Kompetisi Futsal Baru' : 'Kompetisi Sepakbola Baru',
-        scheduleStart: Utils.formatISO(now),
-        scheduleEnd: Utils.formatISO(tomorrow),
-        teamA: category === 'futsal' ? 'Tim Futsal A' : 'Tim A',
-        logoA: '', scoreA: 0,
-        teamB: category === 'futsal' ? 'Tim Futsal B' : 'Tim B',
-        logoB: '', scoreB: 0,
-        compLogo: '', trophyImg: CONFIG.DEFAULT_TROPHY,
-        category,
-        formation: Pitch.getDefaultFormation(category)
-      };
-      StorageService.save();
-      App.openMatch(newId);
-    }
+  addNew() {
+    const newId = 'm_' + Date.now();
+    const now = new Date();
+    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const category = APP_STATE.currentCategory === 'futsal' ? 'futsal' : 'sepakbola';
+
+    APP_STATE.matchesData[newId] = {
+      competition: category === 'futsal' ? 'Kompetisi Futsal Baru' : 'Kompetisi Sepakbola Baru',
+      scheduleStart: Utils.formatISO(now),
+      scheduleEnd: Utils.formatISO(tomorrow),
+      teamA: category === 'futsal' ? 'Tim Futsal A' : 'Tim A',
+      logoA: '', scoreA: 0,
+      teamB: category === 'futsal' ? 'Tim Futsal B' : 'Tim B',
+      logoB: '', scoreB: 0,
+      compLogo: '', trophyImg: CONFIG.DEFAULT_TROPHY,
+      category,
+      formation: Pitch.getDefaultFormation(category)
+    };
+    StorageService.save();
+    App.openMatch(newId);
+  },
 
   deleteCurrent() {
     if (!APP_STATE.currentMatchId) return alert('Tidak ada pertandingan yang dipilih.');

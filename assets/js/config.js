@@ -18,5 +18,6 @@ window.APP_STATE = {
   isAdmin: false,
   currentMatchId: null,
   currentCategory: 'live',
+  currentFormationTemplate: '4-3-3',
   tempFormation: { A: [], B: [] }
 };

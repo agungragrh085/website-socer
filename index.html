@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <!-- CSS Modular -->
-    <link rel="stylesheet" href="assets/css/style.css?v=5" />
+    <link rel="stylesheet" href="assets/css/style.css?v=7" />
   </head>
   <body class="min-h-screen flex flex-col">
 
@@ -195,7 +195,16 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
           <div class="lg:col-span-3 bg-[#1e293b] rounded-2xl p-5 sm:p-6 shadow-xl border border-gray-700 flex flex-col items-center">
-            <h3 class="text-base sm:text-lg font-bold mb-4 border-b border-gray-700 pb-2 w-full text-center">Atur Formasi (Klik Pemain untuk Edit)</h3>
+            <h3 class="text-base sm:text-lg font-bold mb-3 border-b border-gray-700 pb-2 w-full text-center">Atur Formasi (Klik Pemain untuk Edit)</h3>
+
+            <!-- Tombol Template Formasi Sepakbola -->
+            <div id="formation-template-bar" class="flex items-center justify-center gap-2 mb-3 w-full max-w-[500px]">
+              <span class="text-[11px] text-gray-400 mr-1">Template:</span>
+              <button type="button" data-formation-tpl="4-3-3" onclick="Pitch.applyFormationTemplate('4-3-3')" class="px-3 py-1 rounded border text-xs font-bold transition bg-amber-500 text-black border-amber-400">4-3-3</button>
+              <button type="button" data-formation-tpl="4-4-2" onclick="Pitch.applyFormationTemplate('4-4-2')" class="px-3 py-1 rounded border text-xs font-bold transition bg-[#0f172a] text-gray-300 border-gray-600">4-4-2</button>
+              <button type="button" data-formation-tpl="3-5-2" onclick="Pitch.applyFormationTemplate('3-5-2')" class="px-3 py-1 rounded border text-xs font-bold transition bg-[#0f172a] text-gray-300 border-gray-600">3-5-2</button>
+            </div>
+
             <div class="w-full max-w-[500px] flex justify-between items-center bg-[#1e293b] px-4 py-2 rounded-t-lg border border-gray-600 border-b-0">
               <span class="text-sm font-bold text-white" id="admin-teamA-label">Tim A</span>
             </div>

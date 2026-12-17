@@ -523,3 +523,9 @@ body.is-admin .delete-btn { display: flex; }
   .bracket-detail-card { padding: 16px; }
   .bracket-detail-pitch { max-width: 240px; }
 }
+
+/* Latar khusus lapangan futsal */
+.pitch-container.futsal-pitch {
+  background-image: url('../img/futsal-court.svg');
+  border-color: #334155;
+}

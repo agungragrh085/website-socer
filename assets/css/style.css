@@ -527,3 +527,86 @@ body.is-admin .delete-btn { display: flex; }
   .bracket-detail-card { padding: 16px; }
   .bracket-detail-pitch { max-width: 240px; }
 }
+
+/* ================= TAMBAHAN AKHIR (TANPA MENGHAPUS YANG LAMA) ================= */
+
+.player-dot {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.match-card {
+  padding-top: 30px;
+}
+
+.card-delete-btn,
+.card-link-btn {
+  top: 6px;
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+.card-delete-btn { right: 6px; }
+.card-link-btn { left: 6px; }
+
+.modal.active,
+.bracket-detail-modal.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .pitch-container {
+    max-width: min(92vw, 350px);
+    border-radius: 10px;
+  }
+
+  .player-dot {
+    width: 22px;
+    height: 22px;
+    border-width: 1.5px;
+  }
+
+  .player-avatar {
+    width: 14px;
+    height: 14px;
+  }
+
+  .player-label {
+    top: 22px;
+    font-size: 6.5px;
+    padding: 0 3px;
+    border-radius: 3px;
+    line-height: 1.05;
+    max-width: 56px;
+  }
+
+  .player-rating {
+    font-size: 6.5px;
+  }
+
+  .delete-btn {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
+    top: -4px;
+    right: -4px;
+  }
+
+  .team-logo-large {
+    width: 56px;
+    height: 56px;
+  }
+
+  #formation-template-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #formation-template-bar button {
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 11px;
+  }
+}

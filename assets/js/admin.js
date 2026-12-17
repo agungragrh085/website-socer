@@ -69,8 +69,9 @@ window.Admin = {
     if (category === 'sepakbola') APP_STATE.currentFormationTemplate = '4-3-3';
     Pitch.persistFormationToMatch();
     Pitch.renderAdmin(category);
+    Admin.bindLiveFormAutoSave();
   },
-
+  
   bindLiveFormAutoSave() {
     const id = APP_STATE.currentMatchId;
     if (!id || !APP_STATE.matchesData[id]) return;

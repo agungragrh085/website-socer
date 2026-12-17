@@ -49,20 +49,47 @@ window.Pitch = {
     };
   },
 
-  renderUser(formation) {
-    const pitch = document.getElementById('user-pitch');
-    if (!pitch) return;
-    pitch.innerHTML = '';
-    (formation.A || []).forEach(p => pitch.appendChild(Pitch.createElement(p, 'A', false)));
-    (formation.B || []).forEach(p => pitch.appendChild(Pitch.createElement(p, 'B', false)));
+  getCurrentCategory() {
+    const select = document.getElementById('input-category');
+    if (select && select.value) return select.value;
+    const match = APP_STATE.matchesData && APP_STATE.matchesData[APP_STATE.currentMatchId];
+    if (match && match.category) return match.category;
+    if (APP_STATE.currentCategory === 'futsal') return 'futsal';
+    return 'sepakbola';
   },
 
-  renderAdmin() {
+  applyPitchBackground(element, category) {
+    if (!element) return;
+    const isFutsal = category === 'futsal';
+    element.classList.toggle('futsal-pitch', isFutsal);
+    element.classList.toggle('sepakbola-pitch', !isFutsal);
+  },
+
+  renderUser(formation, category) {
+    const pitch = document.getElementById('user-pitch');
+    if (!pitch) return;
+    const cat = category || Pitch.getCurrentCategory();
+    Pitch.applyPitchBackground(pitch, cat);
+
+    pitch.innerHTML = '';
+    const form = formation || Pitch.getDefaultFormation(cat);
+    (form.A || []).forEach(p => pitch.appendChild(Pitch.createElement(p, 'A', false)));
+    (form.B || []).forEach(p => pitch.appendChild(Pitch.createElement(p, 'B', false)));
+  },
+
+  renderAdmin(category) {
     const pitch = document.getElementById('admin-pitch');
     if (!pitch) return;
+    const cat = category || Pitch.getCurrentCategory();
+    Pitch.applyPitchBackground(pitch, cat);
+
     pitch.innerHTML = '';
-    APP_STATE.tempFormation.A.forEach((p, idx) => pitch.appendChild(Pitch.createElement(p, 'A', true, idx)));
-    APP_STATE.tempFormation.B.forEach((p, idx) => pitch.appendChild(Pitch.createElement(p, 'B', true, idx)));
+    APP_STATE.tempFormation.A.forEach((p, idx) => {
+      pitch.appendChild(Pitch.createElement(p, 'A', true, idx));
+    });
+    APP_STATE.tempFormation.B.forEach((p, idx) => {
+      pitch.appendChild(Pitch.createElement(p, 'B', true, idx));
+    });
   },
 
   createElement(player, team, isAdminView, index) {
@@ -105,8 +132,13 @@ window.Pitch = {
     function onMove(moveEvent) {
       const rect = container.getBoundingClientRect();
       let clientX, clientY;
-      if (moveEvent.type === 'mousemove') { clientX = moveEvent.clientX; clientY = moveEvent.clientY; }
-      else { clientX = moveEvent.touches[0].clientX; clientY = moveEvent.touches[0].clientY; }
+      if (moveEvent.type === 'mousemove') {
+        clientX = moveEvent.clientX;
+        clientY = moveEvent.clientY;
+      } else {
+        clientX = moveEvent.touches[0].clientX;
+        clientY = moveEvent.touches[0].clientY;
+      }
 
       let x = ((clientX - rect.left) / rect.width) * 100;
       let y = ((clientY - rect.top) / rect.height) * 100;

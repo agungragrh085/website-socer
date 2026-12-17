@@ -7,7 +7,7 @@ window.Admin = {
     if (pass === CONFIG.ADMIN_PASSWORD) {
       APP_STATE.isAdmin = true;
       document.body.classList.add('is-admin');
-      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, 'true');
+      StorageService.saveSession();
 
       const btnLogin = document.getElementById('btn-login');
       const indicator = document.getElementById('admin-indicator');
@@ -20,8 +20,9 @@ window.Admin = {
       UI.closeModal('loginModal');
       Matches.renderLanding();
       Bracket.render();
+      StorageService.save();
     } else {
-      alert('Password Salah!');
+      alert('Password Salah! (' + CONFIG.ADMIN_PASSWORD + ')');
     }
     if (passInput) passInput.value = '';
   },
@@ -29,7 +30,7 @@ window.Admin = {
   logout() {
     APP_STATE.isAdmin = false;
     document.body.classList.remove('is-admin');
-    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+    StorageService.saveSession();
 
     const btnLogin = document.getElementById('btn-login');
     const indicator = document.getElementById('admin-indicator');
@@ -65,10 +66,32 @@ window.Admin = {
 
   onCategoryChange(category) {
     APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
-    if (category === 'sepakbola') {
-      APP_STATE.currentFormationTemplate = '4-3-3';
-    }
+    if (category === 'sepakbola') APP_STATE.currentFormationTemplate = '4-3-3';
+    Pitch.persistFormationToMatch();
     Pitch.renderAdmin(category);
+  },
+
+  bindLiveFormAutoSave() {
+    const id = APP_STATE.currentMatchId;
+    if (!id || !APP_STATE.matchesData[id]) return;
+    const match = APP_STATE.matchesData[id];
+
+    const bind = (elId, key, isNum) => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.oninput = () => {
+        match[key] = isNum ? (parseInt(el.value) || 0) : el.value;
+        StorageService.save();
+      };
+    };
+
+    bind('input-competition', 'competition');
+    bind('input-schedule-start', 'scheduleStart');
+    bind('input-schedule-end', 'scheduleEnd');
+    bind('input-teamA', 'teamA');
+    bind('input-scoreA', 'scoreA', true);
+    bind('input-teamB', 'teamB');
+    bind('input-scoreB', 'scoreB', true);
   },
 
   async save(e) {
@@ -83,16 +106,13 @@ window.Admin = {
       match.scheduleEnd = document.getElementById('input-schedule-end').value;
 
       const newCategory = document.getElementById('input-category').value;
-      if (match.category !== newCategory && (!match.formation || match.formation.A.length === 0)) {
-        match.formation = Pitch.getDefaultFormation(newCategory);
-      }
       match.category = newCategory;
 
       match.teamA = document.getElementById('input-teamA').value;
       match.scoreA = parseInt(document.getElementById('input-scoreA').value) || 0;
       match.teamB = document.getElementById('input-teamB').value;
       match.scoreB = parseInt(document.getElementById('input-scoreB').value) || 0;
-      match.formation = APP_STATE.tempFormation;
+      match.formation = JSON.parse(JSON.stringify(APP_STATE.tempFormation));
 
       const fileA = document.getElementById('input-logoA').files[0];
       const fileB = document.getElementById('input-logoB').files[0];

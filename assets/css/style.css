@@ -20,37 +20,20 @@ body {
   display: none !important;
 }
 
+/* Menu aktif: teks kuning jelas tanpa glow */
 .nav-tab {
   position: relative;
-  transition: all 0.3s ease;
+  transition: color 0.2s ease;
   cursor: pointer;
   padding-bottom: 4px;
   color: #cbd5e1;
   white-space: nowrap;
 }
-.nav-tab:hover {
-  color: #fbbf24;
-}
+.nav-tab:hover { color: #fbbf24; }
 .nav-tab.active {
-  color: #fbbf24;
+  color: #fbbf24 !important;
   font-weight: 700;
-  text-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
-}
-.nav-tab.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -2px;
-  height: 3px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #fbbf24, transparent);
-  box-shadow: 0 0 12px #fbbf24;
-  animation: navGlow 1.6s ease-in-out infinite;
-}
-@keyframes navGlow {
-  0%, 100% { opacity: 0.75; transform: scaleX(0.92); }
-  50% { opacity: 1; transform: scaleX(1.08); }
+  border-bottom: 2px solid #fbbf24;
 }
 
 .nav-scroll {
@@ -60,111 +43,57 @@ body {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.nav-scroll::-webkit-scrollbar {
-  display: none;
-}
+.nav-scroll::-webkit-scrollbar { display: none; }
 
-.live-dot { animation: pulse 1.5s infinite; }
-@keyframes pulse {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-}
-
-.competition-logo,
-.team-logo-small {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-  border-radius: 4px;
-}
-.team-logo-large {
-  width: 80px;
-  height: 80px;
-  object-fit: contain;
-}
-
-.modal { display: none; }
-.modal.active { display: flex; }
-
-/* ================= LAPANGAN ================= */
-.pitch-container {
-  position: relative;
-  width: 100%;
-  max-width: 500px;
-  aspect-ratio: 2 / 3;
-  background-image: url('../img/pitch-field.svg');
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  border-radius: 8px;
-  border: 2px solid #1b5e20;
-  overflow: hidden;
-  margin: 0 auto;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
+/* Pemain lebih ringkas agar 11 vs 11 tidak tabrakan */
 .player-dot {
   position: absolute;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: bold;
-  color: white;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
   cursor: grab;
   user-select: none;
   transform: translate(-50%, -50%);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.85);
   z-index: 10;
-  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-              top 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.15s ease;
   background-color: #1e293b;
+  transition:
+    left 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.15s ease;
 }
-.player-dot:active {
-  cursor: grabbing;
-  z-index: 20;
-  transform: translate(-50%, -50%) scale(1.1);
-}
-.player-dot.team-a { border-color: #10b981; }
-.player-dot.team-b { border-color: #3b82f6; }
-
 .player-avatar {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   object-fit: cover;
   background: #fff;
-  margin-bottom: 1px;
 }
-
 .player-label {
   position: absolute;
-  top: 44px;
+  top: 32px;
   white-space: nowrap;
-  font-size: 9px;
-  background: rgba(15, 23, 42, 0.85);
-  padding: 2px 6px;
+  font-size: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  padding: 1px 4px;
   border-radius: 4px;
   color: white;
   pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  line-height: 1.1;
 }
 .player-rating {
   color: #fbbf24;
   font-weight: bold;
-  font-size: 9px;
-  margin-bottom: 1px;
+  font-size: 8px;
 }
 
 .delete-btn {

@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <!-- CSS Modular -->
-    <link rel="stylesheet" href="assets/css/style.css?v=3" />
+    <link rel="stylesheet" href="assets/css/style.css?v=5" />
   </head>
   <body class="min-h-screen flex flex-col">
 
@@ -25,7 +25,7 @@
         </div>
 
         <div class="flex items-center gap-4 sm:gap-6">
-          <div class="hidden md:flex gap-6 text-sm font-semibold text-gray-300">
+          <div class="nav-scroll text-sm font-semibold text-gray-300 max-w-[42vw] md:max-w-none">
             <a href="#" id="nav-live" class="nav-tab active" onclick="App.filterCategory('live')">Live</a>
             <a href="#" id="nav-sepakbola" class="nav-tab" onclick="App.filterCategory('sepakbola')">Sepakbola</a>
             <a href="#" id="nav-futsal" class="nav-tab" onclick="App.filterCategory('futsal')">Futsal</a>
@@ -231,7 +231,7 @@
                 </div>
                 <div>
                   <label class="block text-[10px] font-bold text-gray-400 mb-1">Kategori (Menentukan Formasi Default)</label>
-                  <select id="input-category" class="w-full bg-[#1e293b] border border-gray-600 rounded px-3 py-1.5 text-sm">
+                  <select id="input-category" onchange="Admin.onCategoryChange(this.value)" class="w-full bg-[#1e293b] border border-gray-600 rounded px-3 py-1.5 text-sm">
                     <option value="sepakbola">Sepakbola (11 Pemain)</option>
                     <option value="futsal">Futsal (5 Pemain)</option>
                   </select>

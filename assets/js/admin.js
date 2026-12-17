@@ -63,7 +63,8 @@ window.Admin = {
     }
     onCategoryChange(category) {
       APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
-      Pitch.renderAdmin();
+      if (category === 'sepakbola') APP_STATE.currentFormationTemplate = '4-3-3';
+      Pitch.renderAdmin(category);
     },
   },
 

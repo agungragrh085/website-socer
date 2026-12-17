@@ -1,28 +1,27 @@
 window.Pitch = {
-  // Koordinat aman: Tim A di y 56-90, Tim B dicerminkan jadi y 10-44 (tidak tabrakan)
   FOOTBALL_TEMPLATES: {
     '4-3-3': {
       positions: [
-        { x: 50, y: 90 }, // GK
-        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 }, // Bek 4
-        { x: 25, y: 69 }, { x: 50, y: 70 }, { x: 75, y: 69 }, // Gelandang 3
-        { x: 18, y: 59 }, { x: 50, y: 58 }, { x: 82, y: 59 } // Penyerang 3
+        { x: 50, y: 90 },
+        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 },
+        { x: 25, y: 69 }, { x: 50, y: 70 }, { x: 75, y: 69 },
+        { x: 18, y: 59 }, { x: 50, y: 58 }, { x: 82, y: 59 }
       ]
     },
     '4-4-2': {
       positions: [
-        { x: 50, y: 90 }, // GK
-        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 }, // Bek 4
-        { x: 15, y: 68 }, { x: 38, y: 69 }, { x: 62, y: 69 }, { x: 85, y: 68 }, // Gelandang 4
-        { x: 36, y: 58 }, { x: 64, y: 58 } // Penyerang 2
+        { x: 50, y: 90 },
+        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 },
+        { x: 15, y: 68 }, { x: 38, y: 69 }, { x: 62, y: 69 }, { x: 85, y: 68 },
+        { x: 36, y: 58 }, { x: 64, y: 58 }
       ]
     },
     '3-5-2': {
       positions: [
-        { x: 50, y: 90 }, // GK
-        { x: 25, y: 80 }, { x: 50, y: 81 }, { x: 75, y: 80 }, // Bek 3
-        { x: 14, y: 69 }, { x: 32, y: 70 }, { x: 50, y: 71 }, { x: 68, y: 70 }, { x: 86, y: 69 }, // Gelandang 5
-        { x: 36, y: 58 }, { x: 64, y: 58 } // Penyerang 2
+        { x: 50, y: 90 },
+        { x: 25, y: 80 }, { x: 50, y: 81 }, { x: 75, y: 80 },
+        { x: 14, y: 69 }, { x: 32, y: 70 }, { x: 50, y: 71 }, { x: 68, y: 70 }, { x: 86, y: 69 },
+        { x: 36, y: 58 }, { x: 64, y: 58 }
       ]
     }
   },
@@ -78,7 +77,6 @@ window.Pitch = {
   applyPitchBackground(element, category) {
     if (!element) return;
     element.classList.toggle('futsal-pitch', category === 'futsal');
-    element.classList.toggle('sepakbola-pitch', category !== 'futsal');
   },
 
   persistFormationToMatch() {
@@ -92,17 +90,13 @@ window.Pitch = {
   applyFormationTemplate(templateKey) {
     const tpl = Pitch.FOOTBALL_TEMPLATES[templateKey];
     if (!tpl) return;
-
     APP_STATE.currentFormationTemplate = templateKey;
 
     ['A', 'B'].forEach(team => {
       if (!Array.isArray(APP_STATE.tempFormation[team])) APP_STATE.tempFormation[team] = [];
-
-      // Pastikan jumlah pemain 11, kalau kurang tambahkan
       while (APP_STATE.tempFormation[team].length < 11) {
         APP_STATE.tempFormation[team].push({ name: 'Pemain Baru', x: 50, y: team === 'A' ? 60 : 40, rating: '6.5' });
       }
-
       APP_STATE.tempFormation[team].forEach((player, idx) => {
         const base = tpl.positions[idx] || tpl.positions[tpl.positions.length - 1];
         const target = team === 'A' ? base : Pitch.mirrorForTeamB(base);
@@ -119,10 +113,8 @@ window.Pitch = {
   animateAdminPitchToFormation() {
     const pitch = document.getElementById('admin-pitch');
     if (!pitch) return;
-
     const dots = pitch.querySelectorAll('.player-dot');
     const total = APP_STATE.tempFormation.A.length + APP_STATE.tempFormation.B.length;
-
     if (dots.length === total) {
       let idx = 0;
       ['A', 'B'].forEach(team => {
@@ -157,7 +149,6 @@ window.Pitch = {
     if (!pitch) return;
     const cat = category || Pitch.getCurrentCategory();
     Pitch.applyPitchBackground(pitch, cat);
-
     pitch.innerHTML = '';
     const form = formation || Pitch.getDefaultFormation(cat);
     (form.A || []).forEach(p => pitch.appendChild(Pitch.createElement(p, 'A', false)));
@@ -177,13 +168,8 @@ window.Pitch = {
     }
 
     pitch.innerHTML = '';
-    APP_STATE.tempFormation.A.forEach((p, idx) => {
-      pitch.appendChild(Pitch.createElement(p, 'A', true, idx));
-    });
-    APP_STATE.tempFormation.B.forEach((p, idx) => {
-      pitch.appendChild(Pitch.createElement(p, 'B', true, idx));
-    });
-
+    APP_STATE.tempFormation.A.forEach((p, idx) => pitch.appendChild(Pitch.createElement(p, 'A', true, idx)));
+    APP_STATE.tempFormation.B.forEach((p, idx) => pitch.appendChild(Pitch.createElement(p, 'B', true, idx)));
     Pitch.updateTemplateButtonsUI();
   },
 
@@ -192,6 +178,7 @@ window.Pitch = {
     div.className = `player-dot team-${team.toLowerCase()}`;
     div.style.left = player.x + '%';
     div.style.top = player.y + '%';
+    div.style.touchAction = 'none';
 
     let inner = `<img src="${CONFIG.AVATAR_URL}" class="player-avatar" alt="avatar">
       <div class="player-label">
@@ -205,39 +192,30 @@ window.Pitch = {
     div.innerHTML = inner;
 
     if (isAdminView) {
-      div.addEventListener('dblclick', (e) => {
-        if (e.target.closest('.delete-btn')) return;
-        const newName = prompt('Ubah nama pemain:', player.name);
-        if (newName !== null && newName.trim() !== '') {
-          APP_STATE.tempFormation[team][index].name = newName.trim();
-          Pitch.persistFormationToMatch();
-          Pitch.renderAdmin();
-        }
-      });
-
-      div.addEventListener('mousedown', (e) => Pitch.startDrag(e, div, team, index, document.getElementById('admin-pitch')));
-      div.addEventListener('touchstart', (e) => Pitch.startDrag(e, div, team, index, document.getElementById('admin-pitch')), { passive: false });
+      div.addEventListener('pointerdown', (e) => Pitch.startPointer(e, div, team, index, document.getElementById('admin-pitch')));
     }
     return div;
   },
 
-  startDrag(e, element, team, index, container) {
+  startPointer(e, element, team, index, container) {
     if (e.target.closest('.delete-btn')) return;
     e.preventDefault();
 
-    function onMove(moveEvent) {
-      const rect = container.getBoundingClientRect();
-      let clientX, clientY;
-      if (moveEvent.type === 'mousemove') {
-        clientX = moveEvent.clientX;
-        clientY = moveEvent.clientY;
-      } else {
-        clientX = moveEvent.touches[0].clientX;
-        clientY = moveEvent.touches[0].clientY;
-      }
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = APP_STATE.tempFormation[team][index].x;
+    const origY = APP_STATE.tempFormation[team][index].y;
+    let moved = false;
 
-      let x = ((clientX - rect.left) / rect.width) * 100;
-      let y = ((clientY - rect.top) / rect.height) * 100;
+    function onMove(ev) {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      moved = true;
+
+      const rect = container.getBoundingClientRect();
+      let x = ((ev.clientX - rect.left) / rect.width) * 100;
+      let y = ((ev.clientY - rect.top) / rect.height) * 100;
       x = Math.max(6, Math.min(94, x));
       y = Math.max(6, Math.min(94, y));
 
@@ -248,17 +226,27 @@ window.Pitch = {
     }
 
     function onUp() {
-      Pitch.persistFormationToMatch();
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      document.removeEventListener('touchmove', onMove);
-      document.removeEventListener('touchend', onUp);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+
+      if (moved) {
+        Pitch.persistFormationToMatch();
+      } else {
+        // Tap = edit Nama & Rating
+        const p = APP_STATE.tempFormation[team][index];
+        const newName = prompt('Nama pemain:', p.name);
+        if (newName !== null && newName.trim() !== '') p.name = newName.trim();
+        const newRating = prompt('Rating pemain (contoh 7.5):', p.rating || '6.5');
+        if (newRating !== null && newRating.trim() !== '') p.rating = newRating.trim();
+        Pitch.persistFormationToMatch();
+        Pitch.renderAdmin();
+      }
     }
 
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-    document.addEventListener('touchmove', onMove, { passive: false });
-    document.addEventListener('touchend', onUp);
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   },
 
   addPlayer(team) {

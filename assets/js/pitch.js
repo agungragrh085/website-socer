@@ -1,48 +1,32 @@
 window.Pitch = {
-  // 3 template formasi sepakbola populer (koordinat setengah lapangan, Tim A menyerang ke atas)
+  // Koordinat aman: Tim A di y 56-90, Tim B dicerminkan jadi y 10-44 (tidak tabrakan)
   FOOTBALL_TEMPLATES: {
     '4-3-3': {
-      label: '4-3-3',
       positions: [
-        // Kiper
-        { x: 50, y: 91 },
-        // Bek 4
-        { x: 15, y: 77 }, { x: 38, y: 78 }, { x: 62, y: 78 }, { x: 85, y: 77 },
-        // Gelandang 3
-        { x: 25, y: 65 }, { x: 50, y: 67 }, { x: 75, y: 65 },
-        // Penyerang 3
-        { x: 18, y: 54 }, { x: 50, y: 53 }, { x: 82, y: 54 }
+        { x: 50, y: 90 }, // GK
+        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 }, // Bek 4
+        { x: 25, y: 69 }, { x: 50, y: 70 }, { x: 75, y: 69 }, // Gelandang 3
+        { x: 18, y: 59 }, { x: 50, y: 58 }, { x: 82, y: 59 } // Penyerang 3
       ]
     },
     '4-4-2': {
-      label: '4-4-2',
       positions: [
-        // Kiper
-        { x: 50, y: 91 },
-        // Bek 4
-        { x: 15, y: 77 }, { x: 38, y: 78 }, { x: 62, y: 78 }, { x: 85, y: 77 },
-        // Gelandang 4
-        { x: 15, y: 64 }, { x: 38, y: 65 }, { x: 62, y: 65 }, { x: 85, y: 64 },
-        // Penyerang 2
-        { x: 36, y: 53 }, { x: 64, y: 53 }
+        { x: 50, y: 90 }, // GK
+        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 }, // Bek 4
+        { x: 15, y: 68 }, { x: 38, y: 69 }, { x: 62, y: 69 }, { x: 85, y: 68 }, // Gelandang 4
+        { x: 36, y: 58 }, { x: 64, y: 58 } // Penyerang 2
       ]
     },
     '3-5-2': {
-      label: '3-5-2',
       positions: [
-        // Kiper
-        { x: 50, y: 91 },
-        // Bek 3
-        { x: 25, y: 78 }, { x: 50, y: 79 }, { x: 75, y: 78 },
-        // Gelandang 5
-        { x: 16, y: 64 }, { x: 33, y: 65 }, { x: 50, y: 66 }, { x: 67, y: 65 }, { x: 84, y: 64 },
-        // Penyerang 2
-        { x: 36, y: 53 }, { x: 64, y: 53 }
+        { x: 50, y: 90 }, // GK
+        { x: 25, y: 80 }, { x: 50, y: 81 }, { x: 75, y: 80 }, // Bek 3
+        { x: 14, y: 69 }, { x: 32, y: 70 }, { x: 50, y: 71 }, { x: 68, y: 70 }, { x: 86, y: 69 }, // Gelandang 5
+        { x: 36, y: 58 }, { x: 64, y: 58 } // Penyerang 2
       ]
     }
   },
 
-  // Konversi posisi Tim A ke Tim B (dicerminkan ke atas)
   mirrorForTeamB(pos) {
     return { x: pos.x, y: 100 - pos.y };
   },
@@ -50,35 +34,35 @@ window.Pitch = {
   getDefaultFormation(category = 'sepakbola') {
     if (category === 'futsal') {
       return {
+        templateName: 'Futsal',
         A: [
           { name: 'Kiper A', x: 50, y: 88, rating: '7.0' },
-          { name: 'Anchor A', x: 50, y: 68, rating: '7.5' },
-          { name: 'Flank Kiri A', x: 22, y: 56, rating: '7.2' },
-          { name: 'Flank Kanan A', x: 78, y: 56, rating: '7.2' },
-          { name: 'Pivot A', x: 50, y: 53, rating: '8.0' }
+          { name: 'Anchor A', x: 50, y: 72, rating: '7.5' },
+          { name: 'Flank Kiri A', x: 22, y: 61, rating: '7.2' },
+          { name: 'Flank Kanan A', x: 78, y: 61, rating: '7.2' },
+          { name: 'Pivot A', x: 50, y: 56, rating: '8.0' }
         ],
         B: [
           { name: 'Kiper B', x: 50, y: 12, rating: '7.0' },
-          { name: 'Anchor B', x: 50, y: 32, rating: '7.5' },
-          { name: 'Flank Kiri B', x: 22, y: 44, rating: '7.2' },
-          { name: 'Flank Kanan B', x: 78, y: 44, rating: '7.2' },
-          { name: 'Pivot B', x: 50, y: 47, rating: '8.0' }
-        ],
-        templateName: 'Futsal'
+          { name: 'Anchor B', x: 50, y: 28, rating: '7.5' },
+          { name: 'Flank Kiri B', x: 22, y: 39, rating: '7.2' },
+          { name: 'Flank Kanan B', x: 78, y: 39, rating: '7.2' },
+          { name: 'Pivot B', x: 50, y: 44, rating: '8.0' }
+        ]
       };
     }
 
-    // Default sepakbola pakai 4-3-3 yang sudah rapi
-    const tplA = Pitch.FOOTBALL_TEMPLATES['4-3-3'].positions;
-    const tplB = tplA.map(p => Pitch.mirrorForTeamB(p));
-
+    const tpl = Pitch.FOOTBALL_TEMPLATES['4-3-3'].positions;
     const namesA = ['Kiper A', 'Bek Kiri A', 'Bek Tengah A1', 'Bek Tengah A2', 'Bek Kanan A', 'Gelandang A1', 'Gelandang A2', 'Gelandang A3', 'Sayap Kiri A', 'Striker A', 'Sayap Kanan A'];
     const namesB = ['Kiper B', 'Bek Kiri B', 'Bek Tengah B1', 'Bek Tengah B2', 'Bek Kanan B', 'Gelandang B1', 'Gelandang B2', 'Gelandang B3', 'Sayap Kiri B', 'Striker B', 'Sayap Kanan B'];
 
     return {
-      A: tplA.map((pos, i) => ({ name: namesA[i] || `Pemain A${i+1}`, x: pos.x, y: pos.y, rating: '6.8' })),
-      B: tplB.map((pos, i) => ({ name: namesB[i] || `Pemain B${i+1}`, x: pos.x, y: pos.y, rating: '6.8' })),
-      templateName: '4-3-3'
+      templateName: '4-3-3',
+      A: tpl.map((pos, i) => ({ name: namesA[i], x: pos.x, y: pos.y, rating: '6.8' })),
+      B: tpl.map((pos, i) => {
+        const m = Pitch.mirrorForTeamB(pos);
+        return { name: namesB[i], x: m.x, y: m.y, rating: '6.8' };
+      })
     };
   },
 
@@ -93,12 +77,18 @@ window.Pitch = {
 
   applyPitchBackground(element, category) {
     if (!element) return;
-    const isFutsal = category === 'futsal';
-    element.classList.toggle('futsal-pitch', isFutsal);
-    element.classList.toggle('sepakbola-pitch', !isFutsal);
+    element.classList.toggle('futsal-pitch', category === 'futsal');
+    element.classList.toggle('sepakbola-pitch', category !== 'futsal');
   },
 
-  // ==== TERAPKAN TEMPLATE FORMASI + ANIMASI HALUS ====
+  persistFormationToMatch() {
+    if (!APP_STATE.currentMatchId) return;
+    const match = APP_STATE.matchesData[APP_STATE.currentMatchId];
+    if (!match) return;
+    match.formation = JSON.parse(JSON.stringify(APP_STATE.tempFormation));
+    StorageService.save();
+  },
+
   applyFormationTemplate(templateKey) {
     const tpl = Pitch.FOOTBALL_TEMPLATES[templateKey];
     if (!tpl) return;
@@ -106,16 +96,22 @@ window.Pitch = {
     APP_STATE.currentFormationTemplate = templateKey;
 
     ['A', 'B'].forEach(team => {
-      const players = APP_STATE.tempFormation[team] || [];
-      players.forEach((player, idx) => {
-        const basePos = tpl.positions[idx] || tpl.positions[tpl.positions.length - 1];
-        const targetPos = team === 'A' ? basePos : Pitch.mirrorForTeamB(basePos);
-        player.x = targetPos.x;
-        player.y = targetPos.y;
+      if (!Array.isArray(APP_STATE.tempFormation[team])) APP_STATE.tempFormation[team] = [];
+
+      // Pastikan jumlah pemain 11, kalau kurang tambahkan
+      while (APP_STATE.tempFormation[team].length < 11) {
+        APP_STATE.tempFormation[team].push({ name: 'Pemain Baru', x: 50, y: team === 'A' ? 60 : 40, rating: '6.5' });
+      }
+
+      APP_STATE.tempFormation[team].forEach((player, idx) => {
+        const base = tpl.positions[idx] || tpl.positions[tpl.positions.length - 1];
+        const target = team === 'A' ? base : Pitch.mirrorForTeamB(base);
+        player.x = target.x;
+        player.y = target.y;
       });
     });
 
-    // Animasikan elemen DOM yang sudah ada (tidak hapus-recreate agar transisi jalan)
+    Pitch.persistFormationToMatch();
     Pitch.animateAdminPitchToFormation();
     Pitch.updateTemplateButtonsUI();
   },
@@ -125,8 +121,9 @@ window.Pitch = {
     if (!pitch) return;
 
     const dots = pitch.querySelectorAll('.player-dot');
-    // Jika jumlah elemen DOM sama dengan data, cukup geser dengan transition CSS
-    if (dots.length === (APP_STATE.tempFormation.A.length + APP_STATE.tempFormation.B.length)) {
+    const total = APP_STATE.tempFormation.A.length + APP_STATE.tempFormation.B.length;
+
+    if (dots.length === total) {
       let idx = 0;
       ['A', 'B'].forEach(team => {
         APP_STATE.tempFormation[team].forEach(player => {
@@ -153,9 +150,6 @@ window.Pitch = {
       btn.classList.toggle('text-gray-300', !isActive);
       btn.classList.toggle('border-gray-600', !isActive);
     });
-
-    const labelA = document.getElementById('admin-formation-label');
-    if (labelA) labelA.innerText = active;
   },
 
   renderUser(formation, category) {
@@ -216,6 +210,7 @@ window.Pitch = {
         const newName = prompt('Ubah nama pemain:', player.name);
         if (newName !== null && newName.trim() !== '') {
           APP_STATE.tempFormation[team][index].name = newName.trim();
+          Pitch.persistFormationToMatch();
           Pitch.renderAdmin();
         }
       });
@@ -243,8 +238,8 @@ window.Pitch = {
 
       let x = ((clientX - rect.left) / rect.width) * 100;
       let y = ((clientY - rect.top) / rect.height) * 100;
-      x = Math.max(5, Math.min(95, x));
-      y = Math.max(5, Math.min(95, y));
+      x = Math.max(6, Math.min(94, x));
+      y = Math.max(6, Math.min(94, y));
 
       element.style.left = x + '%';
       element.style.top = y + '%';
@@ -253,6 +248,7 @@ window.Pitch = {
     }
 
     function onUp() {
+      Pitch.persistFormationToMatch();
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
       document.removeEventListener('touchmove', onMove);
@@ -266,13 +262,15 @@ window.Pitch = {
   },
 
   addPlayer(team) {
-    const defaultY = team === 'A' ? 88 : 12;
+    const defaultY = team === 'A' ? 85 : 15;
     APP_STATE.tempFormation[team].push({ name: 'Pemain Baru', x: 50, y: defaultY, rating: '6.0' });
+    Pitch.persistFormationToMatch();
     Pitch.renderAdmin();
   },
 
   removePlayer(team, index) {
     APP_STATE.tempFormation[team].splice(index, 1);
+    Pitch.persistFormationToMatch();
     Pitch.renderAdmin();
   }
 };

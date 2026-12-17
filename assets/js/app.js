@@ -4,7 +4,22 @@ window.App = {
     App.bindGlobalErrors();
     Admin.syncAdminUI();
     App.updateCategoryUI();
-    App.switchPage('landing');
+
+    const ui = APP_STATE.uiState || {};
+    if (ui.category) APP_STATE.currentCategory = ui.category;
+    if (ui.currentMatchId) APP_STATE.currentMatchId = ui.currentMatchId;
+
+    // Restore halaman terakhir saat refresh
+    const page = ui.page || 'landing';
+    if (page === 'admin' || page === 'user') {
+      if (APP_STATE.currentMatchId && APP_STATE.matchesData[APP_STATE.currentMatchId]) {
+        App.openMatch(APP_STATE.currentMatchId, true);
+      } else {
+        App.switchPage('landing');
+      }
+    } else {
+      App.switchPage(page);
+    }
 
     setInterval(() => {
       if (!document.getElementById('page-landing').classList.contains('hide')) {
@@ -16,12 +31,8 @@ window.App = {
   },
 
   bindGlobalErrors() {
-    window.addEventListener('error', (ev) => {
-      console.error('[Global Error]', ev.error || ev.message);
-    });
-    window.addEventListener('unhandledrejection', (ev) => {
-      console.error('[Unhandled Promise]', ev.reason);
-    });
+    window.addEventListener('error', (ev) => console.error('[Global Error]', ev.error || ev.message));
+    window.addEventListener('unhandledrejection', (ev) => console.error('[Unhandled Promise]', ev.reason));
   },
 
   logoutAdmin() {
@@ -30,8 +41,6 @@ window.App = {
 
   updateCategoryUI() {
     const cat = APP_STATE.currentCategory || 'live';
-
-    // Tombol bulat di landing
     ['live', 'sepakbola', 'futsal'].forEach(c => {
       const el = document.getElementById(`cat-${c}`);
       if (!el) return;
@@ -47,7 +56,6 @@ window.App = {
       }
     });
 
-    // Tab menu atas
     ['live', 'sepakbola', 'futsal'].forEach(c => {
       const nav = document.getElementById(`nav-${c}`);
       if (nav) nav.classList.toggle('active', c === cat);
@@ -55,6 +63,8 @@ window.App = {
   },
 
   switchPage(page) {
+    APP_STATE.activePage = page;
+
     ['landing', 'bracket', 'history', 'user', 'admin'].forEach(p => {
       const el = document.getElementById(`page-${p}`);
       if (el) el.classList.add('hide');
@@ -83,12 +93,12 @@ window.App = {
       if (nav) nav.classList.add('active');
       Matches.renderHistory();
     } else if (page === 'user' || page === 'admin') {
-      // Tetap nyalakan tab kategori yang sedang dibuka (futsal/sepakbola/live)
       const cat = APP_STATE.currentCategory || 'live';
       const nav = document.getElementById(`nav-${cat}`);
       if (nav) nav.classList.add('active');
     }
 
+    StorageService.save();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
@@ -98,12 +108,13 @@ window.App = {
     App.switchPage('landing');
   },
 
-  openMatch(matchId) {
+  openMatch(matchId, isRestore = false) {
     const data = APP_STATE.matchesData[matchId];
-    if (!data) return alert('Data pertandingan tidak ditemukan!');
+    if (!data) {
+      if (!isRestore) alert('Data pertandingan tidak ditemukan!');
+      return App.switchPage('landing');
+    }
     APP_STATE.currentMatchId = matchId;
-
-    // Sinkronkan kategori aktif mengikuti match yang dibuka
     APP_STATE.currentCategory = data.category || 'sepakbola';
     App.updateCategoryUI();
 
@@ -112,13 +123,14 @@ window.App = {
     const timeEnd = Utils.formatTime(data.scheduleEnd);
     const matchDate = Utils.formatDate(data.scheduleStart);
     const trophySrc = data.trophyImg || CONFIG.DEFAULT_TROPHY;
+    const category = data.category || 'sepakbola';
 
     if (APP_STATE.isAdmin) {
       document.getElementById('active-match-id').value = matchId;
       document.getElementById('input-competition').value = data.competition;
       document.getElementById('input-schedule-start').value = data.scheduleStart || '';
       document.getElementById('input-schedule-end').value = data.scheduleEnd || '';
-      document.getElementById('input-category').value = data.category || 'sepakbola';
+      document.getElementById('input-category').value = category;
       document.getElementById('input-teamA').value = data.teamA;
       document.getElementById('input-scoreA').value = data.scoreA;
       document.getElementById('input-teamB').value = data.teamB;
@@ -129,17 +141,15 @@ window.App = {
         if (el) el.value = '';
       });
 
-      const category = data.category || 'sepakbola';
-      const defaultForm = Pitch.getDefaultFormation(category);
       if (!data.formation || !data.formation.A || data.formation.A.length === 0) {
-        APP_STATE.tempFormation = defaultForm;
+        APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
       } else {
         APP_STATE.tempFormation = JSON.parse(JSON.stringify(data.formation));
       }
 
       document.getElementById('admin-teamA-label').innerText = data.teamA;
       document.getElementById('admin-teamB-label').innerText = data.teamB;
-      Pitch.renderAdmin();
+      Pitch.renderAdmin(category);
       App.switchPage('admin');
     } else {
       document.getElementById('user-comp-logo').src = data.compLogo || '';
@@ -158,18 +168,16 @@ window.App = {
       document.getElementById('user-time-range').innerText = `${timeStart} - ${timeEnd}`;
       UI.updateStatusDisplay('user-status', status);
 
-      if (data.category === 'sepakbola') {
-        document.getElementById('user-formationA').innerText = '4-1-2-3';
-        document.getElementById('user-formationB').innerText = '4-4-2';
+      if (category === 'sepakbola') {
+        document.getElementById('user-formationA').innerText = (data.formation && data.formation.templateName) || '4-3-3';
+        document.getElementById('user-formationB').innerText = (data.formation && data.formation.templateName) || '4-3-3';
       } else {
         document.getElementById('user-formationA').innerText = 'Futsal (5 Pemain)';
         document.getElementById('user-formationB').innerText = 'Futsal (5 Pemain)';
       }
 
-      const formData = (data.formation && data.formation.A.length > 0)
-        ? data.formation
-        : Pitch.getDefaultFormation(data.category || 'sepakbola');
-      Pitch.renderUser(formData);
+      const formData = (data.formation && data.formation.A.length > 0) ? data.formation : Pitch.getDefaultFormation(category);
+      Pitch.renderUser(formData, category);
       App.switchPage('user');
     }
   }

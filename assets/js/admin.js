@@ -7,7 +7,7 @@ window.Admin = {
     if (pass === CONFIG.ADMIN_PASSWORD) {
       APP_STATE.isAdmin = true;
       document.body.classList.add('is-admin');
-      StorageService.saveSession();
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, 'true');
 
       const btnLogin = document.getElementById('btn-login');
       const indicator = document.getElementById('admin-indicator');
@@ -21,7 +21,7 @@ window.Admin = {
       Matches.renderLanding();
       Bracket.render();
     } else {
-      alert('Password Salah! (' + CONFIG.ADMIN_PASSWORD + ')');
+      alert('Password Salah!');
     }
     if (passInput) passInput.value = '';
   },
@@ -29,7 +29,7 @@ window.Admin = {
   logout() {
     APP_STATE.isAdmin = false;
     document.body.classList.remove('is-admin');
-    StorageService.saveSession();
+    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
 
     const btnLogin = document.getElementById('btn-login');
     const indicator = document.getElementById('admin-indicator');
@@ -61,11 +61,14 @@ window.Admin = {
         indicator.classList.remove('flex');
       }
     }
-    onCategoryChange(category) {
-      APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
-      if (category === 'sepakbola') APP_STATE.currentFormationTemplate = '4-3-3';
-      Pitch.renderAdmin(category);
-    },
+  },
+
+  onCategoryChange(category) {
+    APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
+    if (category === 'sepakbola') {
+      APP_STATE.currentFormationTemplate = '4-3-3';
+    }
+    Pitch.renderAdmin(category);
   },
 
   async save(e) {

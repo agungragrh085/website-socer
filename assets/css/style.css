@@ -610,3 +610,34 @@ body.is-admin .delete-btn { display: flex; }
     font-size: 11px;
   }
 }
+
+/* ================= PORT/TITIK SAMBUNG GAYA MANYCHAT ================= */
+.match-card {
+  overflow: visible !important;
+}
+
+.bracket-port {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fbbf24;
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+  cursor: crosshair;
+  z-index: 30;
+  touch-action: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.bracket-port:hover {
+  transform: translateX(-50%) scale(1.25);
+  background: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+}
+.match-card.connect-target-hover {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35) !important;
+}

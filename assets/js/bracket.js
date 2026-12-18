@@ -2,13 +2,8 @@ window.Bracket = {
   connectingFrom: null,
 
   getDefaultBracket() {
-    const now = new Date();
-    const dd = String(now.getDate()).padStart(2, '0');
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const yy = String(now.getFullYear()).slice(-2);
-    const d = `${dd}/${mm}/${yy}`;
+    const d = Utils.formatShortDate(new Date());
     const L = CONFIG.DEFAULT_LOGO;
-
     return [
       { id: 'g1', round: 'Penyisihan Grup', date: d, teamA: 'Spanyol', scoreA: 2, teamB: 'Prancis', scoreB: 1, logoA: L, logoB: L, x: 30, y: 50, links: ['r16a'] },
       { id: 'g2', round: 'Penyisihan Grup', date: d, teamA: 'Argentina', scoreA: 3, teamB: 'Inggris', scoreB: 0, logoA: L, logoB: L, x: 30, y: 230, links: ['r16b'] },
@@ -26,10 +21,71 @@ window.Bracket = {
 
   ensureData() {
     const data = APP_STATE.bracketData;
-    if (!Array.isArray(data) || data.length === 0 || data.some(n => typeof n.x !== 'number' || !Array.isArray(n.links))) {
+    if (!Array.isArray(data)) {
       APP_STATE.bracketData = Bracket.getDefaultBracket();
       StorageService.save();
     }
+  },
+
+  // Sinkronisasi otomatis: pertandingan yang diinput otomatis jadi kotak bagan
+  syncFromMatches() {
+    if (!APP_STATE.matchesData) return false;
+    const matches = APP_STATE.matchesData;
+    let changed = false;
+
+    Object.keys(matches).forEach(matchId => {
+      const m = matches[matchId];
+      if (!m) return;
+      const dateStr = Utils.formatShortDate(m.scheduleStart);
+      let node = APP_STATE.bracketData.find(n => n.matchId === matchId);
+
+      if (!node) {
+        const syncedNodes = APP_STATE.bracketData.filter(n => n.matchId);
+        const x = 30;
+        const y = 50 + syncedNodes.length * 175;
+        node = {
+          id: 'mnode_' + matchId,
+          matchId: matchId,
+          round: m.competition || 'Pertandingan',
+          date: dateStr,
+          teamA: m.teamA || 'Tim A',
+          scoreA: parseInt(m.scoreA) || 0,
+          teamB: m.teamB || 'Tim B',
+          scoreB: parseInt(m.scoreB) || 0,
+          logoA: m.logoA || CONFIG.DEFAULT_LOGO,
+          logoB: m.logoB || CONFIG.DEFAULT_LOGO,
+          x, y,
+          links: []
+        };
+        APP_STATE.bracketData.push(node);
+        changed = true;
+      } else {
+        const updates = {
+          round: m.competition || node.round,
+          date: dateStr || node.date,
+          teamA: m.teamA || node.teamA,
+          teamB: m.teamB || node.teamB,
+          scoreA: typeof m.scoreA !== 'undefined' ? (parseInt(m.scoreA) || 0) : node.scoreA,
+          scoreB: typeof m.scoreB !== 'undefined' ? (parseInt(m.scoreB) || 0) : node.scoreB,
+          logoA: m.logoA || node.logoA,
+          logoB: m.logoB || node.logoB
+        };
+        Object.keys(updates).forEach(k => {
+          if (node[k] !== updates[k]) {
+            node[k] = updates[k];
+            changed = true;
+          }
+        });
+      }
+    });
+
+    // Hapus node hasil sync yang match-nya sudah dihapus
+    const before = APP_STATE.bracketData.length;
+    APP_STATE.bracketData = APP_STATE.bracketData.filter(n => !n.matchId || matches[n.matchId]);
+    if (APP_STATE.bracketData.length !== before) changed = true;
+
+    if (changed) StorageService.save();
+    return changed;
   },
 
   render() {
@@ -47,7 +103,7 @@ window.Bracket = {
     if (hint) {
       hint.classList.toggle('hidden', !APP_STATE.isAdmin);
       if (APP_STATE.isAdmin) {
-        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik kuning kanan-tengah kartu ke kartu tujuan untuk menyambung. Klik 2x kepala panah untuk memutus sambungan.';
+        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik kuning di kanan-tengah kartu ke kartu tujuan untuk menyambung. Klik garis / tombol merah × di tengah garis untuk memutus sambungan.';
       }
     }
 
@@ -65,6 +121,15 @@ window.Bracket = {
     trophy.className = 'trophy-final-box';
     trophy.innerHTML = `<img src="${CONFIG.DEFAULT_TROPHY}" alt="Piala"><span>Juara</span>`;
     canvas.appendChild(trophy);
+
+    // Perluas tinggi canvas jika banyak kartu
+    let maxY = 0;
+    APP_STATE.bracketData.forEach(n => {
+      const cardEl = canvas.querySelector(`.match-card[data-id="${n.id}"]`);
+      const h = cardEl ? cardEl.offsetHeight : 110;
+      if (n.y + h > maxY) maxY = n.y + h;
+    });
+    canvas.style.height = Math.max(900, maxY + 260) + 'px';
 
     requestAnimationFrame(() => {
       Bracket.updateTrophy();
@@ -117,13 +182,13 @@ window.Bracket = {
           </div>
         </div>
 
-        <!-- TITIK PORT BAGIAN BAWAH TENGAH (GAYA MANYCHAT) -->
-        <div class="bracket-port" data-from="${node.id}" title="Tarik ke kotak tujuan untuk menyambung"></div>
+        <!-- TITIK PORT DI KANAN TENGAH -->
+        <div class="bracket-port" data-from="${node.id}" title="Tarik ke kotak tujuan untuk menyambung / memutus"></div>
       `;
 
       const port = card.querySelector('.bracket-port');
       if (port) {
-        port.addEventListener('pointerdown', (e) => Bracket.startDragConnect(e, node.id, port));
+        port.addEventListener('pointerdown', (e) => Bracket.startDragConnect(e, node.id));
       }
 
       card.addEventListener('pointerdown', (e) => {
@@ -163,6 +228,17 @@ window.Bracket = {
     const node = APP_STATE.bracketData.find(n => n.id === id);
     if (!node) return;
     node[field] = (field === 'scoreA' || field === 'scoreB') ? (parseInt(value) || 0) : value;
+
+    // Sinkron ke match terkait jika ada
+    if (node.matchId && APP_STATE.matchesData[node.matchId]) {
+      const m = APP_STATE.matchesData[node.matchId];
+      if (field === 'round') m.competition = value;
+      if (field === 'teamA') m.teamA = value;
+      if (field === 'teamB') m.teamB = value;
+      if (field === 'scoreA') m.scoreA = parseInt(value) || 0;
+      if (field === 'scoreB') m.scoreB = parseInt(value) || 0;
+    }
+
     StorageService.save();
     requestAnimationFrame(() => Bracket.drawLines());
   },
@@ -175,12 +251,19 @@ window.Bracket = {
     if (!node || !dataUrl) return;
     if (side === 'A') node.logoA = dataUrl;
     else node.logoB = dataUrl;
+
+    if (node.matchId && APP_STATE.matchesData[node.matchId]) {
+      const m = APP_STATE.matchesData[node.matchId];
+      if (side === 'A') m.logoA = dataUrl;
+      else m.logoB = dataUrl;
+    }
+
     StorageService.save();
     Bracket.render();
   },
 
-  /* ============ DRAG DARI TITIK PORT KE KOTAK LAIN (MANYCHAT STYLE) ============ */
-  startDragConnect(e, fromId, portEl) {
+  /* ============ TARIK TITIK KANAN-TENGAH ============ */
+  startDragConnect(e, fromId) {
     if (!APP_STATE.isAdmin) return;
     e.preventDefault();
     e.stopPropagation();
@@ -203,8 +286,8 @@ window.Bracket = {
     let hoveredCard = null;
 
     const startPt = {
-      x: fromEl.offsetLeft + fromEl.offsetWidth / 2,
-      y: fromEl.offsetTop + fromEl.offsetHeight
+      x: fromEl.offsetLeft + fromEl.offsetWidth,
+      y: fromEl.offsetTop + fromEl.offsetHeight / 2
     };
 
     function getCanvasPoint(ev) {
@@ -218,11 +301,10 @@ window.Bracket = {
     function updateTemp(ev) {
       const pt = getCanvasPoint(ev);
       const dx = pt.x - startPt.x;
-      const dy = pt.y - startPt.y;
-      const c1x = startPt.x;
-      const c1y = startPt.y + Math.max(40, Math.abs(dy) * 0.5);
-      const c2x = pt.x;
-      const c2y = pt.y - Math.max(30, Math.abs(dy) * 0.3);
+      const c1x = startPt.x + Math.max(50, Math.abs(dx) * 0.5);
+      const c1y = startPt.y;
+      const c2x = pt.x - Math.max(50, Math.abs(dx) * 0.4);
+      const c2y = pt.y;
       tempPath.setAttribute('d', `M ${startPt.x} ${startPt.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${pt.x} ${pt.y}`);
 
       const elUnder = document.elementFromPoint(ev.clientX, ev.clientY);
@@ -251,7 +333,7 @@ window.Bracket = {
       const targetCard = elUnder ? elUnder.closest('.match-card') : null;
 
       if (targetCard && targetCard.dataset.id && targetCard.dataset.id !== fromId) {
-        Bracket.addLink(fromId, targetCard.dataset.id);
+        Bracket.toggleLink(fromId, targetCard.dataset.id);
       }
       Bracket.drawLines();
     }
@@ -261,27 +343,39 @@ window.Bracket = {
     document.addEventListener('pointercancel', onUp);
   },
 
-  addLink(fromId, toId) {
+  toggleLink(fromId, toId) {
     if (fromId === toId) return;
     const from = APP_STATE.bracketData.find(n => n.id === fromId);
     if (!from) return;
     if (!Array.isArray(from.links)) from.links = [];
-    if (!from.links.includes(toId)) {
-      from.links.push(toId);
+    const idx = from.links.indexOf(toId);
+    if (idx >= 0) {
+      from.links.splice(idx, 1); // sudah nyambung -> putus
     } else {
-      // Jika sudah tersambung, tarik ulang ke kotak yang sama = lepas sambungan
-      from.links = from.links.filter(t => t !== toId);
+      from.links.push(toId); // belum nyambung -> sambung
     }
     StorageService.save();
+  },
+
+  removeLink(fromId, toId) {
+    const from = APP_STATE.bracketData.find(n => n.id === fromId);
+    if (!from || !Array.isArray(from.links)) return;
+    from.links = from.links.filter(id => id !== toId);
+    StorageService.save();
+    Bracket.drawLines();
   },
 
   deleteNode(id, event) {
     if (event) event.stopPropagation();
     if (!confirm('Hapus kartu pertandingan ini?')) return;
+    const node = APP_STATE.bracketData.find(n => n.id === id);
     APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.id !== id);
     APP_STATE.bracketData.forEach(n => {
       if (Array.isArray(n.links)) n.links = n.links.filter(t => t !== id);
     });
+    if (node && node.matchId && APP_STATE.matchesData[node.matchId]) {
+      // hanya lepas kaitan, bukan hapus match utamanya
+    }
     StorageService.save();
     Bracket.render();
   },
@@ -298,8 +392,7 @@ window.Bracket = {
       ? Bracket.ROUNDS[maxIdx + 1]
       : (maxIdx === -1 ? 'Penyisihan Grup' : 'Final');
 
-    const now = new Date();
-    const d = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getFullYear()).slice(-2)}`;
+    const d = Utils.formatShortDate(new Date());
 
     const sameRound = APP_STATE.bracketData.filter(n => n.round === nextRound);
     const last = APP_STATE.bracketData[APP_STATE.bracketData.length - 1];
@@ -325,7 +418,6 @@ window.Bracket = {
     Bracket.render();
   },
 
-  /* ============ DRAG PINDAH KOTAK ============ */
   startDrag(e, card, node) {
     if (!APP_STATE.isAdmin) return;
     if (e.target.closest('input, button, select, textarea, label, .bracket-port')) return;
@@ -372,16 +464,12 @@ window.Bracket = {
     document.addEventListener('pointercancel', onUp);
   },
 
-  /* ============ PIALA ============ */
   updateTrophy() {
     const canvas = document.getElementById('bracket-canvas');
     const trophy = document.getElementById('bracket-trophy-box');
     if (!canvas || !trophy) return;
 
-    const finals = APP_STATE.bracketData.filter(n => {
-      const r = (n.round || '').toLowerCase().trim();
-      return r === 'final';
-    });
+    const finals = APP_STATE.bracketData.filter(n => (n.round || '').toLowerCase().trim() === 'final');
     let target = null;
     if (finals.length) target = finals.reduce((a, b) => (b.x > a.x ? b : a));
     else if (APP_STATE.bracketData.length) {
@@ -407,7 +495,6 @@ window.Bracket = {
     trophy.dataset.fromId = target.id;
   },
 
-  /* ============ GARIS MELENGKUNG + PANAH ============ */
   drawLines() {
     const canvas = document.getElementById('bracket-canvas');
     const svg = document.getElementById('bracket-svg');
@@ -418,7 +505,6 @@ window.Bracket = {
     svg.setAttribute('width', canvas.clientWidth);
     svg.setAttribute('height', canvas.clientHeight);
 
-    // Marker panah
     const defs = document.createElementNS(ns, 'defs');
     const marker = document.createElementNS(ns, 'marker');
     marker.setAttribute('id', 'bracket-arrow');
@@ -443,26 +529,22 @@ window.Bracket = {
         const toEl = canvas.querySelector(`.match-card[data-id="${toId}"]`);
         if (!toEl) return;
 
-        // Keluar dari titik bawah-tengah kotak A
-        const x1 = fromEl.offsetLeft + fromEl.offsetWidth / 2;
-        const y1 = fromEl.offsetTop + fromEl.offsetHeight;
+        // Keluar dari port KANAN-TENGAH kotak A
+        const x1 = fromEl.offsetLeft + fromEl.offsetWidth;
+        const y1 = fromEl.offsetTop + fromEl.offsetHeight / 2;
 
-        // Masuk ke sisi kiri-tengah atau atas-tengah kotak B
-        const sameCol = Math.abs(toEl.offsetLeft - fromEl.offsetLeft) < 60;
-        const x2 = sameCol ? toEl.offsetLeft + toEl.offsetWidth / 2 : toEl.offsetLeft;
-        const y2 = sameCol ? toEl.offsetTop : toEl.offsetTop + toEl.offsetHeight / 2;
+        // Masuk ke sisi KIRI-TENGAH kotak B
+        const x2 = toEl.offsetLeft;
+        const y2 = toEl.offsetTop + toEl.offsetHeight / 2;
 
-        const dy = Math.max(50, Math.abs(y2 - y1) * 0.5);
-        const dx = Math.max(50, Math.abs(x2 - x1) * 0.45);
+        const midX = (x1 + x2) / 2;
+        const c1x = midX;
+        const c1y = y1;
+        const c2x = midX;
+        const c2y = y2;
+        const d = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
 
-        let d;
-        if (sameCol) {
-          d = `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`;
-        } else {
-          const goRight = x2 >= x1;
-          d = `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2 - (goRight ? dx : -dx)} ${y2}, ${x2} ${y2}`;
-        }
-
+        // Path utama
         const path = document.createElementNS(ns, 'path');
         path.setAttribute('d', d);
         path.setAttribute('fill', 'none');
@@ -471,6 +553,55 @@ window.Bracket = {
         path.setAttribute('stroke-linecap', 'round');
         path.setAttribute('marker-end', 'url(#bracket-arrow)');
         svg.appendChild(path);
+
+        // Path transparan tebal untuk klik/tap di HP
+        const hit = document.createElementNS(ns, 'path');
+        hit.setAttribute('d', d);
+        hit.setAttribute('fill', 'none');
+        hit.setAttribute('stroke', 'transparent');
+        hit.setAttribute('stroke-width', '18');
+        hit.style.pointerEvents = 'stroke';
+        hit.style.cursor = 'pointer';
+        hit.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (APP_STATE.isAdmin) Bracket.removeLink(node.id, toId);
+        });
+        svg.appendChild(hit);
+
+        // Tombol merah × di tengah garis (khusus admin)
+        if (APP_STATE.isAdmin) {
+          const mx = (x1 + 3 * c1x + 3 * c2x + x2) / 8;
+          const my = (y1 + 3 * c1y + 3 * c2y + y2) / 8;
+
+          const badge = document.createElementNS(ns, 'g');
+          badge.setAttribute('class', 'link-remove-badge');
+          badge.style.cursor = 'pointer';
+
+          const circle = document.createElementNS(ns, 'circle');
+          circle.setAttribute('cx', mx);
+          circle.setAttribute('cy', my);
+          circle.setAttribute('r', '9');
+          circle.setAttribute('fill', '#ef4444');
+          circle.setAttribute('stroke', '#ffffff');
+          circle.setAttribute('stroke-width', '1.5');
+
+          const text = document.createElementNS(ns, 'text');
+          text.setAttribute('x', mx);
+          text.setAttribute('y', my + 3.5);
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('font-size', '11');
+          text.setAttribute('font-weight', 'bold');
+          text.setAttribute('fill', '#ffffff');
+          text.textContent = '×';
+
+          badge.appendChild(circle);
+          badge.appendChild(text);
+          badge.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            Bracket.removeLink(node.id, toId);
+          });
+          svg.appendChild(badge);
+        }
       });
     });
 
@@ -479,11 +610,12 @@ window.Bracket = {
     if (trophy && trophy.dataset.fromId) {
       const fromEl = canvas.querySelector(`.match-card[data-id="${trophy.dataset.fromId}"]`);
       if (fromEl) {
-        const x1 = fromEl.offsetLeft + fromEl.offsetWidth / 2;
-        const y1 = fromEl.offsetTop + fromEl.offsetHeight;
-        const x2 = parseFloat(trophy.style.left || 0) + 65;
-        const y2 = parseFloat(trophy.style.top || 0);
-        const d = `M ${x1} ${y1} C ${x1} ${y1 + 50}, ${x2} ${y2 - 50}, ${x2} ${y2}`;
+        const x1 = fromEl.offsetLeft + fromEl.offsetWidth;
+        const y1 = fromEl.offsetTop + fromEl.offsetHeight / 2;
+        const x2 = parseFloat(trophy.style.left || 0);
+        const y2 = parseFloat(trophy.style.top || 0) + 55;
+        const midX = (x1 + x2) / 2;
+        const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
         const path = document.createElementNS(ns, 'path');
         path.setAttribute('d', d);
         path.setAttribute('fill', 'none');
@@ -495,7 +627,6 @@ window.Bracket = {
     }
   },
 
-  /* ============ TOMBOL < > PER BABAK ============ */
   scrollRound(dir) {
     const viewport = document.getElementById('bracket-wrapper');
     if (!viewport) return;
@@ -532,12 +663,20 @@ window.Bracket = {
     viewport.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
   },
 
-  /* ============ DETAIL MODAL (MODE USER) ============ */
   openDetail(node) {
     const content = document.getElementById('bracket-detail-content');
     if (!content) return;
     const logoA = node.logoA || CONFIG.DEFAULT_LOGO;
     const logoB = node.logoB || CONFIG.DEFAULT_LOGO;
+
+    // Jika kotak terhubung ke match asli, pakai formasi & kategori match tersebut
+    let form = null;
+    let category = 'sepakbola';
+    if (node.matchId && APP_STATE.matchesData[node.matchId]) {
+      const m = APP_STATE.matchesData[node.matchId];
+      form = m.formation;
+      category = m.category || 'sepakbola';
+    }
 
     content.innerHTML = `
       <div class="text-center mb-3">
@@ -571,10 +710,11 @@ window.Bracket = {
 
     const pitchEl = document.getElementById('bracket-detail-pitch');
     if (pitchEl && window.Pitch) {
+      Pitch.applyPitchBackground(pitchEl, category);
       pitchEl.innerHTML = '';
-      const form = Pitch.getDefaultFormation('sepakbola');
-      (form.A || []).forEach(p => pitchEl.appendChild(Pitch.createElement(p, 'A', false)));
-      (form.B || []).forEach(p => pitchEl.appendChild(Pitch.createElement(p, 'B', false)));
+      const formData = form || Pitch.getDefaultFormation(category);
+      (formData.A || []).forEach(p => pitchEl.appendChild(Pitch.createElement(p, 'A', false)));
+      (formData.B || []).forEach(p => pitchEl.appendChild(Pitch.createElement(p, 'B', false)));
     }
 
     UI.openModal('bracketDetailModal');

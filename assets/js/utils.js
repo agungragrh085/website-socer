@@ -24,22 +24,62 @@ window.Utils = {
     return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
   },
 
+  formatShortDate(dateStr) {
+    const d = dateStr ? new Date(dateStr) : new Date();
+    if (isNaN(d)) return '';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yy = String(d.getFullYear()).slice(-2);
+    return `${dd}/${mm}/${yy}`;
+  },
+
   formatISO(date) {
     const pad = (n) => n.toString().padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   },
 
-  readFileAsDataURL(file) {
+  // Kompres gambar agar localStorage tidak penuh (anti gagal simpan)
+  readFileAsDataURL(file, maxSize = 160) {
     return new Promise((resolve) => {
       if (!file) return resolve(null);
       const reader = new FileReader();
-      reader.onload = (e) => resolve(e.target.result);
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        if (!dataUrl) return resolve(null);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSize || h > maxSize) {
+              const scale = Math.min(maxSize / w, maxSize / h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      };
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
     });
   },
 
   safeJsonParse(str, fallback) {
-    try { return JSON.parse(str); } catch { return fallback; }
+    try {
+      const res = JSON.parse(str);
+      return res == null ? fallback : res;
+    } catch {
+      return fallback;
+    }
   }
 };

@@ -83,7 +83,9 @@ window.Pitch = {
     if (!APP_STATE.currentMatchId) return;
     const match = APP_STATE.matchesData[APP_STATE.currentMatchId];
     if (!match) return;
-    match.formation = JSON.parse(JSON.stringify(APP_STATE.tempFormation));
+    const copy = JSON.parse(JSON.stringify(APP_STATE.tempFormation));
+    copy.templateName = APP_STATE.currentFormationTemplate || copy.templateName || '4-3-3';
+    match.formation = copy;
     StorageService.save();
   },
 
@@ -105,6 +107,7 @@ window.Pitch = {
       });
     });
 
+    APP_STATE.tempFormation.templateName = templateKey;
     Pitch.persistFormationToMatch();
     Pitch.animateAdminPitchToFormation();
     Pitch.updateTemplateButtonsUI();
@@ -174,16 +177,37 @@ window.Pitch = {
   },
 
   createElement(player, team, isAdminView, index) {
+    const escAttr = (v) => String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const escText = (v) => String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
     const div = document.createElement('div');
     div.className = `player-dot team-${team.toLowerCase()}`;
     div.style.left = player.x + '%';
     div.style.top = player.y + '%';
-    div.style.touchAction = 'none';
+
+    let labelContent;
+    if (isAdminView) {
+      labelContent = `
+        <input class="player-rating-input" type="text" value="${escAttr(player.rating || '6.5')}" placeholder="6.5">
+        <input class="player-name-input" type="text" value="${escAttr(player.name || '')}" placeholder="Nama">
+      `;
+    } else {
+      labelContent = `
+        <span class="player-rating">${escText(player.rating || '6.5')}</span>
+        <span>${escText(player.name || '')}</span>
+      `;
+    }
 
     let inner = `<img src="${CONFIG.AVATAR_URL}" class="player-avatar" alt="avatar">
-      <div class="player-label">
-        <span class="player-rating">${player.rating || '6.5'}</span>
-        <span>${player.name}</span>
+      <div class="player-label ${isAdminView ? 'editable' : ''}">
+        ${labelContent}
       </div>`;
 
     if (isAdminView) {
@@ -192,32 +216,60 @@ window.Pitch = {
     div.innerHTML = inner;
 
     if (isAdminView) {
-      div.addEventListener('pointerdown', (e) => Pitch.startPointer(e, div, team, index, document.getElementById('admin-pitch')));
+      const nameInput = div.querySelector('.player-name-input');
+      const ratingInput = div.querySelector('.player-rating-input');
+
+      const schedulePersist = () => {
+        clearTimeout(Pitch._persistTimer);
+        Pitch._persistTimer = setTimeout(() => Pitch.persistFormationToMatch(), 300);
+      };
+
+      const bindInput = (input, field) => {
+        if (!input) return;
+        input.addEventListener('input', () => {
+          APP_STATE.tempFormation[team][index][field] = input.value;
+          schedulePersist();
+        });
+        input.addEventListener('change', () => {
+          APP_STATE.tempFormation[team][index][field] = input.value;
+          Pitch.persistFormationToMatch();
+        });
+        input.addEventListener('pointerdown', (e) => e.stopPropagation());
+        input.addEventListener('mousedown', (e) => e.stopPropagation());
+        input.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      };
+
+      bindInput(nameInput, 'name');
+      bindInput(ratingInput, 'rating');
+
+      div.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('input, .delete-btn')) return;
+        Pitch.startPointer(e, div, team, index, document.getElementById('admin-pitch'));
+      });
     }
+
     return div;
   },
 
   startPointer(e, element, team, index, container) {
-    if (e.target.closest('.delete-btn')) return;
+    if (e.target.closest('input, .delete-btn')) return;
     e.preventDefault();
 
     const startX = e.clientX;
     const startY = e.clientY;
-    const origX = APP_STATE.tempFormation[team][index].x;
-    const origY = APP_STATE.tempFormation[team][index].y;
     let moved = false;
 
     function onMove(ev) {
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
-      if (!moved && Math.hypot(dx, dy) < 6) return;
+      if (!moved && Math.hypot(dx, dy) < 7) return;
       moved = true;
 
       const rect = container.getBoundingClientRect();
       let x = ((ev.clientX - rect.left) / rect.width) * 100;
       let y = ((ev.clientY - rect.top) / rect.height) * 100;
-      x = Math.max(6, Math.min(94, x));
-      y = Math.max(6, Math.min(94, y));
+      x = Math.max(5, Math.min(95, x));
+      y = Math.max(5, Math.min(95, y));
 
       element.style.left = x + '%';
       element.style.top = y + '%';
@@ -229,19 +281,7 @@ window.Pitch = {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
       document.removeEventListener('pointercancel', onUp);
-
-      if (moved) {
-        Pitch.persistFormationToMatch();
-      } else {
-        // Tap = edit Nama & Rating
-        const p = APP_STATE.tempFormation[team][index];
-        const newName = prompt('Nama pemain:', p.name);
-        if (newName !== null && newName.trim() !== '') p.name = newName.trim();
-        const newRating = prompt('Rating pemain (contoh 7.5):', p.rating || '6.5');
-        if (newRating !== null && newRating.trim() !== '') p.rating = newRating.trim();
-        Pitch.persistFormationToMatch();
-        Pitch.renderAdmin();
-      }
+      if (moved) Pitch.persistFormationToMatch();
     }
 
     document.addEventListener('pointermove', onMove);

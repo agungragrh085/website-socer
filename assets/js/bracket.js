@@ -47,7 +47,7 @@ window.Bracket = {
     if (hint) {
       hint.classList.toggle('hidden', !APP_STATE.isAdmin);
       if (APP_STATE.isAdmin) {
-        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik bulat di bawah kartu ke kartu tujuan untuk menyambung garis (seperti ManyChat).';
+        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik kuning kanan-tengah kartu ke kartu tujuan untuk menyambung. Klik 2x kepala panah untuk memutus sambungan.';
       }
     }
 

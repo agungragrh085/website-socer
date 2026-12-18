@@ -1,73 +1,99 @@
 window.StorageService = {
   load() {
     try {
-      const m = localStorage.getItem(CONFIG.STORAGE_KEYS.MATCHES);
-      const b = localStorage.getItem(CONFIG.STORAGE_KEYS.BRACKET);
-      const f = localStorage.getItem(CONFIG.STORAGE_KEYS.FAVORITES);
-      const ui = localStorage.getItem('unwahas_ui_state_v1');
-      const admin = localStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+      const rawMatches = localStorage.getItem(CONFIG.STORAGE_KEYS.MATCHES);
+      const rawBracket = localStorage.getItem(CONFIG.STORAGE_KEYS.BRACKET);
+      const rawFav = localStorage.getItem(CONFIG.STORAGE_KEYS.FAVORITES);
+      const rawUi = localStorage.getItem('unwahas_ui_state_v1');
+      const adminSession = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
 
-      APP_STATE.matchesData = m ? Utils.safeJsonParse(m, {}) : Matches.getDefaultMatches();
-      APP_STATE.bracketData = b ? Utils.safeJsonParse(b, []) : Bracket.getDefaultBracket();
-      APP_STATE.favorites = f ? Utils.safeJsonParse(f, []) : [];
-      APP_STATE.uiState = ui ? Utils.safeJsonParse(ui, {}) : {};
-      APP_STATE.isAdmin = admin === 'true';
+      // Jangan pernah menimpa data user dengan default jika key sudah ada
+      APP_STATE.matchesData = rawMatches !== null
+        ? Utils.safeJsonParse(rawMatches, {})
+        : Matches.getDefaultMatches();
 
-      // Perbaiki data formasi lama yang tumpang tindih (Tim A y <= 50 atau Tim B y >= 50)
+      APP_STATE.bracketData = rawBracket !== null
+        ? Utils.safeJsonParse(rawBracket, [])
+        : Bracket.getDefaultBracket();
+
+      APP_STATE.favorites = rawFav !== null
+        ? Utils.safeJsonParse(rawFav, [])
+        : [];
+
+      APP_STATE.uiState = rawUi !== null
+        ? Utils.safeJsonParse(rawUi, {})
+        : {};
+
+      APP_STATE.isAdmin = adminSession === 'true';
+
+      if (!APP_STATE.matchesData || typeof APP_STATE.matchesData !== 'object') {
+        APP_STATE.matchesData = Matches.getDefaultMatches();
+      }
+      if (!Array.isArray(APP_STATE.bracketData)) {
+        APP_STATE.bracketData = Bracket.getDefaultBracket();
+      }
+
+      // Perbaiki hanya jika struktur rusak/missing, TANPA reset posisi user
       Object.keys(APP_STATE.matchesData).forEach(id => {
-        const match = APP_STATE.matchesData[id];
-        const isBroken = !match.formation ||
-          !Array.isArray(match.formation.A) ||
-          !Array.isArray(match.formation.B) ||
-          match.formation.A.some(p => p.y <= 50) ||
-          match.formation.B.some(p => p.y >= 50);
-
-        if (isBroken) {
-          const fresh = Pitch.getDefaultFormation(match.category || 'sepakbola');
-          // Coba pertahankan nama lama kalau jumlahnya pas
-          if (match.formation && Array.isArray(match.formation.A) && match.formation.A.length === fresh.A.length) {
-            fresh.A.forEach((p, i) => { if (match.formation.A[i].name) p.name = match.formation.A[i].name; });
-          }
-          if (match.formation && Array.isArray(match.formation.B) && match.formation.B.length === fresh.B.length) {
-            fresh.B.forEach((p, i) => { if (match.formation.B[i].name) p.name = match.formation.B[i].name; });
-          }
-          match.formation = fresh;
+        const m = APP_STATE.matchesData[id];
+        if (!m) return;
+        const cat = m.category || 'sepakbola';
+        if (!m.formation || !Array.isArray(m.formation.A) || !Array.isArray(m.formation.B) ||
+            (m.formation.A.length === 0 && m.formation.B.length === 0)) {
+          m.formation = Pitch.getDefaultFormation(cat);
         }
       });
+
+      if (APP_STATE.bracketData.length > 0) {
+        APP_STATE.bracketData.forEach(n => {
+          if (!n.id) n.id = 'b_' + Math.random().toString(36).slice(2, 8);
+          if (typeof n.x !== 'number') n.x = 30;
+          if (typeof n.y !== 'number') n.y = 50;
+          if (!Array.isArray(n.links)) n.links = [];
+          if (typeof n.scoreA !== 'number') n.scoreA = parseInt(n.scoreA) || 0;
+          if (typeof n.scoreB !== 'number') n.scoreB = parseInt(n.scoreB) || 0;
+        });
+      }
 
       StorageService.save();
     } catch (err) {
       console.error('[Storage] Gagal memuat:', err);
-      APP_STATE.matchesData = Matches.getDefaultMatches();
-      APP_STATE.bracketData = Bracket.getDefaultBracket();
-      APP_STATE.favorites = [];
-      APP_STATE.isAdmin = false;
+      if (!APP_STATE.matchesData || Object.keys(APP_STATE.matchesData).length === 0) {
+        APP_STATE.matchesData = Matches.getDefaultMatches();
+      }
+      if (!Array.isArray(APP_STATE.bracketData) || APP_STATE.bracketData.length === 0) {
+        APP_STATE.bracketData = Bracket.getDefaultBracket();
+      }
     }
 
     if (APP_STATE.isAdmin) document.body.classList.add('is-admin');
   },
 
   save() {
-    try {
-      localStorage.setItem(CONFIG.STORAGE_KEYS.MATCHES, JSON.stringify(APP_STATE.matchesData));
-      localStorage.setItem(CONFIG.STORAGE_KEYS.BRACKET, JSON.stringify(APP_STATE.bracketData));
-      localStorage.setItem(CONFIG.STORAGE_KEYS.FAVORITES, JSON.stringify(APP_STATE.favorites));
-      localStorage.setItem('unwahas_ui_state_v1', JSON.stringify({
-        page: APP_STATE.activePage || 'landing',
-        category: APP_STATE.currentCategory || 'live',
-        currentMatchId: APP_STATE.currentMatchId || null
-      }));
-    } catch (err) {
-      console.warn('[Storage] Gagal menyimpan:', err);
-    }
+    const setItemSafe = (key, val) => {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        console.warn('[Storage] Gagal simpan key', key, e);
+      }
+    };
+
+    setItemSafe(CONFIG.STORAGE_KEYS.MATCHES, APP_STATE.matchesData || {});
+    setItemSafe(CONFIG.STORAGE_KEYS.BRACKET, APP_STATE.bracketData || []);
+    setItemSafe(CONFIG.STORAGE_KEYS.FAVORITES, APP_STATE.favorites || []);
+    setItemSafe('unwahas_ui_state_v1', {
+      page: APP_STATE.activePage || 'landing',
+      category: APP_STATE.currentCategory || 'live',
+      currentMatchId: APP_STATE.currentMatchId || null
+    });
   },
 
   saveSession() {
     try {
       if (APP_STATE.isAdmin) {
-        localStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, 'true');
+        sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, 'true');
       } else {
-        localStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+        sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
       }
     } catch (err) {
       console.warn('[Storage] Gagal simpan sesi:', err);

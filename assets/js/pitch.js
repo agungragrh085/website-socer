@@ -107,9 +107,7 @@ window.Pitch = {
       });
     });
 
-    if (APP_STATE.tempFormation) {
-      APP_STATE.tempFormation.templateName = templateKey;
-    }
+    APP_STATE.tempFormation.templateName = templateKey;
     Pitch.persistFormationToMatch();
     Pitch.animateAdminPitchToFormation();
     Pitch.updateTemplateButtonsUI();
@@ -179,15 +177,37 @@ window.Pitch = {
   },
 
   createElement(player, team, isAdminView, index) {
+    const escAttr = (v) => String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const escText = (v) => String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
     const div = document.createElement('div');
     div.className = `player-dot team-${team.toLowerCase()}`;
     div.style.left = player.x + '%';
     div.style.top = player.y + '%';
 
+    let labelContent;
+    if (isAdminView) {
+      labelContent = `
+        <input class="player-rating-input" type="text" value="${escAttr(player.rating || '6.5')}" placeholder="6.5">
+        <input class="player-name-input" type="text" value="${escAttr(player.name || '')}" placeholder="Nama">
+      `;
+    } else {
+      labelContent = `
+        <span class="player-rating">${escText(player.rating || '6.5')}</span>
+        <span>${escText(player.name || '')}</span>
+      `;
+    }
+
     let inner = `<img src="${CONFIG.AVATAR_URL}" class="player-avatar" alt="avatar">
-      <div class="player-label">
-        <span class="player-rating">${player.rating || '6.5'}</span>
-        <span>${player.name}</span>
+      <div class="player-label ${isAdminView ? 'editable' : ''}">
+        ${labelContent}
       </div>`;
 
     if (isAdminView) {
@@ -196,13 +216,43 @@ window.Pitch = {
     div.innerHTML = inner;
 
     if (isAdminView) {
-      div.addEventListener('pointerdown', (e) => Pitch.startPointer(e, div, team, index, document.getElementById('admin-pitch')));
+      const nameInput = div.querySelector('.player-name-input');
+      const ratingInput = div.querySelector('.player-rating-input');
+
+      const schedulePersist = () => {
+        clearTimeout(Pitch._persistTimer);
+        Pitch._persistTimer = setTimeout(() => Pitch.persistFormationToMatch(), 300);
+      };
+
+      const bindInput = (input, field) => {
+        if (!input) return;
+        input.addEventListener('input', () => {
+          APP_STATE.tempFormation[team][index][field] = input.value;
+          schedulePersist();
+        });
+        input.addEventListener('change', () => {
+          APP_STATE.tempFormation[team][index][field] = input.value;
+          Pitch.persistFormationToMatch();
+        });
+        input.addEventListener('pointerdown', (e) => e.stopPropagation());
+        input.addEventListener('mousedown', (e) => e.stopPropagation());
+        input.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      };
+
+      bindInput(nameInput, 'name');
+      bindInput(ratingInput, 'rating');
+
+      div.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('input, .delete-btn')) return;
+        Pitch.startPointer(e, div, team, index, document.getElementById('admin-pitch'));
+      });
     }
+
     return div;
   },
 
   startPointer(e, element, team, index, container) {
-    if (e.target.closest('.delete-btn')) return;
+    if (e.target.closest('input, .delete-btn')) return;
     e.preventDefault();
 
     const startX = e.clientX;
@@ -231,73 +281,12 @@ window.Pitch = {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
       document.removeEventListener('pointercancel', onUp);
-
-      if (moved) {
-        Pitch.persistFormationToMatch();
-      } else {
-        Pitch.openPlayerEditModal(team, index);
-      }
+      if (moved) Pitch.persistFormationToMatch();
     }
 
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onUp);
-  },
-
-  openPlayerEditModal(team, index) {
-    const player = APP_STATE.tempFormation[team][index];
-    if (!player) return;
-
-    let modal = document.getElementById('playerEditModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'playerEditModal';
-      modal.className = 'modal';
-      modal.innerHTML = `
-        <div class="player-edit-card">
-          <button id="pe-close" class="pe-close"><i class="fa-solid fa-xmark"></i></button>
-          <h3 id="pe-title" class="pe-title">Edit Pemain</h3>
-          <label class="pe-label">Nama Pemain</label>
-          <input id="pe-name" type="text" class="pe-input" placeholder="Nama pemain">
-          <label class="pe-label">Rating</label>
-          <input id="pe-rating" type="number" step="0.1" class="pe-input" placeholder="6.5">
-          <div class="pe-actions">
-            <button id="pe-save" class="pe-btn pe-save">Simpan</button>
-            <button id="pe-delete" class="pe-btn pe-delete">Hapus</button>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(modal);
-
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('active');
-      });
-      document.getElementById('pe-close').onclick = () => modal.classList.remove('active');
-    }
-
-    document.getElementById('pe-title').innerText = `Edit Pemain Tim ${team}`;
-    const nameInput = document.getElementById('pe-name');
-    const ratingInput = document.getElementById('pe-rating');
-    nameInput.value = player.name || '';
-    ratingInput.value = player.rating || '6.5';
-
-    document.getElementById('pe-save').onclick = () => {
-      const newName = nameInput.value.trim();
-      const newRating = ratingInput.value.trim();
-      if (newName) APP_STATE.tempFormation[team][index].name = newName;
-      if (newRating) APP_STATE.tempFormation[team][index].rating = newRating;
-      Pitch.persistFormationToMatch();
-      modal.classList.remove('active');
-      Pitch.renderAdmin();
-    };
-
-    document.getElementById('pe-delete').onclick = () => {
-      modal.classList.remove('active');
-      Pitch.removePlayer(team, index);
-    };
-
-    modal.classList.add('active');
-    setTimeout(() => nameInput.focus(), 60);
   },
 
   addPlayer(team) {

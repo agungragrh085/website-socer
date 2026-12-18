@@ -2,7 +2,6 @@ window.Matches = {
   getDefaultMatches() {
     const futsalForm = Pitch.getDefaultFormation('futsal');
     const sepakForm = Pitch.getDefaultFormation('sepakbola');
-
     return {
       'm_default': {
         competition: 'Final Piala Dunia',
@@ -37,11 +36,8 @@ window.Matches = {
     if (event) event.stopPropagation();
     if (!Array.isArray(APP_STATE.favorites)) APP_STATE.favorites = [];
     const idx = APP_STATE.favorites.indexOf(id);
-    if (idx >= 0) {
-      APP_STATE.favorites.splice(idx, 1);
-    } else {
-      APP_STATE.favorites.push(id);
-    }
+    if (idx >= 0) APP_STATE.favorites.splice(idx, 1);
+    else APP_STATE.favorites.push(id);
     StorageService.save();
     Matches.renderLanding();
   },
@@ -59,7 +55,6 @@ window.Matches = {
       const m = matches[key];
       const status = Utils.getAutoStatus(m);
       if (status === 'finished') return false;
-
       const cat = m.category || 'sepakbola';
       if (APP_STATE.currentCategory === 'live') return true;
       return cat === APP_STATE.currentCategory;
@@ -196,13 +191,18 @@ window.Matches = {
       formation: Pitch.getDefaultFormation(category)
     };
     StorageService.save();
+    if (window.Bracket) Bracket.syncFromMatches();
     App.openMatch(newId);
   },
 
   deleteCurrent() {
     if (!APP_STATE.currentMatchId) return alert('Tidak ada pertandingan yang dipilih.');
     if (!confirm('Apakah Anda yakin ingin menghapus pertandingan ini secara permanen?')) return;
-    delete APP_STATE.matchesData[APP_STATE.currentMatchId];
+    const delId = APP_STATE.currentMatchId;
+    delete APP_STATE.matchesData[delId];
+    if (Array.isArray(APP_STATE.bracketData)) {
+      APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.matchId !== delId);
+    }
     StorageService.save();
     alert('Pertandingan berhasil dihapus!');
     App.switchPage('landing');

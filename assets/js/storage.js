@@ -7,14 +7,13 @@ window.StorageService = {
       const rawUi = localStorage.getItem('unwahas_ui_state_v1');
       const adminSession = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
 
-      // Jangan pernah menimpa data user dengan default jika key sudah ada
       APP_STATE.matchesData = rawMatches !== null
         ? Utils.safeJsonParse(rawMatches, {})
         : Matches.getDefaultMatches();
 
       APP_STATE.bracketData = rawBracket !== null
         ? Utils.safeJsonParse(rawBracket, [])
-        : Bracket.getDefaultBracket();
+        : [];
 
       APP_STATE.favorites = rawFav !== null
         ? Utils.safeJsonParse(rawFav, [])
@@ -27,13 +26,26 @@ window.StorageService = {
       APP_STATE.isAdmin = adminSession === 'true';
 
       if (!APP_STATE.matchesData || typeof APP_STATE.matchesData !== 'object') {
-        APP_STATE.matchesData = Matches.getDefaultMatches();
+        APP_STATE.matchesData = {};
       }
       if (!Array.isArray(APP_STATE.bracketData)) {
-        APP_STATE.bracketData = Bracket.getDefaultBracket();
+        APP_STATE.bracketData = [];
       }
 
-      // Perbaiki hanya jika struktur rusak/missing, TANPA reset posisi user
+      // ==== BERSIHKAN DATA DUMMY "FINAL PIALA DUNIA" & FUTSAL DEFAULT ====
+      delete APP_STATE.matchesData['m_default'];
+      delete APP_STATE.matchesData['m_futsal_default'];
+
+      const dummyBracketIds = ['g1', 'g2', 'r16a', 'r16b', 'qf1', 'qf2', 'sf1', 'sf2', 'f1',
+        'mnode_m_default', 'mnode_m_futsal_default'];
+
+      APP_STATE.bracketData = APP_STATE.bracketData.filter(n =>
+        !dummyBracketIds.includes(n.id) &&
+        n.matchId !== 'm_default' &&
+        n.matchId !== 'm_futsal_default'
+      );
+
+      // Perbaiki hanya jika struktur formasi rusak/kosong
       Object.keys(APP_STATE.matchesData).forEach(id => {
         const m = APP_STATE.matchesData[id];
         if (!m) return;
@@ -44,26 +56,20 @@ window.StorageService = {
         }
       });
 
-      if (APP_STATE.bracketData.length > 0) {
-        APP_STATE.bracketData.forEach(n => {
-          if (!n.id) n.id = 'b_' + Math.random().toString(36).slice(2, 8);
-          if (typeof n.x !== 'number') n.x = 30;
-          if (typeof n.y !== 'number') n.y = 50;
-          if (!Array.isArray(n.links)) n.links = [];
-          if (typeof n.scoreA !== 'number') n.scoreA = parseInt(n.scoreA) || 0;
-          if (typeof n.scoreB !== 'number') n.scoreB = parseInt(n.scoreB) || 0;
-        });
-      }
+      APP_STATE.bracketData.forEach(n => {
+        if (!n.id) n.id = 'b_' + Math.random().toString(36).slice(2, 8);
+        if (typeof n.x !== 'number') n.x = 30;
+        if (typeof n.y !== 'number') n.y = 50;
+        if (!Array.isArray(n.links)) n.links = [];
+        if (typeof n.scoreA !== 'number') n.scoreA = parseInt(n.scoreA) || 0;
+        if (typeof n.scoreB !== 'number') n.scoreB = parseInt(n.scoreB) || 0;
+      });
 
       StorageService.save();
     } catch (err) {
       console.error('[Storage] Gagal memuat:', err);
-      if (!APP_STATE.matchesData || Object.keys(APP_STATE.matchesData).length === 0) {
-        APP_STATE.matchesData = Matches.getDefaultMatches();
-      }
-      if (!Array.isArray(APP_STATE.bracketData) || APP_STATE.bracketData.length === 0) {
-        APP_STATE.bracketData = Bracket.getDefaultBracket();
-      }
+      APP_STATE.matchesData = {};
+      APP_STATE.bracketData = [];
     }
 
     if (APP_STATE.isAdmin) document.body.classList.add('is-admin');

@@ -103,7 +103,7 @@ window.Bracket = {
     if (hint) {
       hint.classList.toggle('hidden', !APP_STATE.isAdmin);
       if (APP_STATE.isAdmin) {
-        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik kuning di kanan-tengah kartu ke kartu tujuan untuk menyambung. Klik garis / tombol merah × di tengah garis untuk memutus sambungan.';
+        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik kuning kanan-tengah kartu ke kartu tujuan untuk menyambung. Klik 2x kepala panah untuk memutus sambungan.';
       }
     }
 
@@ -495,64 +495,105 @@ window.Bracket = {
     trophy.dataset.fromId = target.id;
   },
 
-  drawLines() {
-    const canvas = document.getElementById('bracket-canvas');
-    const svg = document.getElementById('bracket-svg');
-    if (!canvas || !svg) return;
-
-    svg.innerHTML = '';
-    const ns = 'http://www.w3.org/2000/svg';
-    svg.setAttribute('width', canvas.clientWidth);
-    svg.setAttribute('height', canvas.clientHeight);
-
-    const defs = document.createElementNS(ns, 'defs');
-    const marker = document.createElementNS(ns, 'marker');
-    marker.setAttribute('id', 'bracket-arrow');
-    marker.setAttribute('viewBox', '0 0 10 10');
-    marker.setAttribute('refX', '8');
-    marker.setAttribute('refY', '5');
-    marker.setAttribute('markerWidth', '6');
-    marker.setAttribute('markerHeight', '6');
-    marker.setAttribute('orient', 'auto-start-reverse');
-    const arrowPath = document.createElementNS(ns, 'path');
-    arrowPath.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
-    arrowPath.setAttribute('fill', 'rgba(251, 191, 36, 0.85)');
-    marker.appendChild(arrowPath);
-    defs.appendChild(marker);
-    svg.appendChild(defs);
-
-    APP_STATE.bracketData.forEach(node => {
-      const fromEl = canvas.querySelector(`.match-card[data-id="${node.id}"]`);
-      if (!fromEl) return;
-      const links = Array.isArray(node.links) ? node.links : [];
-      links.forEach(toId => {
-        const toEl = canvas.querySelector(`.match-card[data-id="${toId}"]`);
-        if (!toEl) return;
-
-        // Keluar dari port KANAN-TENGAH kotak A
-        const x1 = fromEl.offsetLeft + fromEl.offsetWidth;
-        const y1 = fromEl.offsetTop + fromEl.offsetHeight / 2;
-
-        // Masuk ke sisi KIRI-TENGAH kotak B
-        const x2 = toEl.offsetLeft;
-        const y2 = toEl.offsetTop + toEl.offsetHeight / 2;
-
-        const midX = (x1 + x2) / 2;
-        const c1x = midX;
-        const c1y = y1;
-        const c2x = midX;
-        const c2y = y2;
-        const d = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
-
-        // Path utama
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', d);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', 'rgba(251, 191, 36, 0.75)');
-        path.setAttribute('stroke-width', '2.2');
-        path.setAttribute('stroke-linecap', 'round');
-        path.setAttribute('marker-end', 'url(#bracket-arrow)');
-        svg.appendChild(path);
+    drawLines() {
+      const canvas = document.getElementById('bracket-canvas');
+      const svg = document.getElementById('bracket-svg');
+      if (!canvas || !svg) return;
+  
+      svg.innerHTML = '';
+      const ns = 'http://www.w3.org/2000/svg';
+      svg.setAttribute('width', canvas.clientWidth);
+      svg.setAttribute('height', canvas.clientHeight);
+  
+      const defs = document.createElementNS(ns, 'defs');
+      const marker = document.createElementNS(ns, 'marker');
+      marker.setAttribute('id', 'bracket-arrow');
+      marker.setAttribute('viewBox', '0 0 10 10');
+      marker.setAttribute('refX', '8');
+      marker.setAttribute('refY', '5');
+      marker.setAttribute('markerWidth', '6');
+      marker.setAttribute('markerHeight', '6');
+      marker.setAttribute('orient', 'auto-start-reverse');
+      const arrowPath = document.createElementNS(ns, 'path');
+      arrowPath.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+      arrowPath.setAttribute('fill', 'rgba(251, 191, 36, 0.85)');
+      marker.appendChild(arrowPath);
+      defs.appendChild(marker);
+      svg.appendChild(defs);
+  
+      APP_STATE.bracketData.forEach(node => {
+        const fromEl = canvas.querySelector(`.match-card[data-id="${node.id}"]`);
+        if (!fromEl) return;
+        const links = Array.isArray(node.links) ? node.links : [];
+        links.forEach(toId => {
+          const toEl = canvas.querySelector(`.match-card[data-id="${toId}"]`);
+          if (!toEl) return;
+  
+          const x1 = fromEl.offsetLeft + fromEl.offsetWidth;
+          const y1 = fromEl.offsetTop + fromEl.offsetHeight / 2;
+          const x2 = toEl.offsetLeft;
+          const y2 = toEl.offsetTop + toEl.offsetHeight / 2;
+  
+          const midX = (x1 + x2) / 2;
+          const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+  
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', 'rgba(251, 191, 36, 0.75)');
+          path.setAttribute('stroke-width', '2.2');
+          path.setAttribute('stroke-linecap', 'round');
+          path.setAttribute('marker-end', 'url(#bracket-arrow)');
+          svg.appendChild(path);
+  
+          if (APP_STATE.isAdmin) {
+            const hit = document.createElementNS(ns, 'circle');
+            hit.setAttribute('cx', x2 - 8);
+            hit.setAttribute('cy', y2);
+            hit.setAttribute('r', 14);
+            hit.setAttribute('fill', 'transparent');
+            hit.style.pointerEvents = 'all';
+            hit.style.cursor = 'pointer';
+  
+            let lastTap = 0;
+            const disconnect = (ev) => {
+              if (ev) ev.stopPropagation();
+              if (APP_STATE.isAdmin) Bracket.removeLink(node.id, toId);
+            };
+  
+            hit.addEventListener('dblclick', disconnect);
+            hit.addEventListener('pointerup', (ev) => {
+              const now = Date.now();
+              if (now - lastTap < 350) {
+                disconnect(ev);
+                lastTap = 0;
+              } else {
+                lastTap = now;
+              }
+            });
+  
+            svg.appendChild(hit);
+          }
+        });
+      });
+  
+      const trophy = document.getElementById('bracket-trophy-box');
+      if (trophy && trophy.dataset.fromId) {
+        const fromEl = canvas.querySelector(`.match-card[data-id="${trophy.dataset.fromId}"]`);
+        if (fromEl) {
+          const x1 = fromEl.offsetLeft + fromEl.offsetWidth;
+          const y1 = fromEl.offsetTop + fromEl.offsetHeight / 2;
+          const x2 = parseFloat(trophy.style.left || 0);
+          const y2 = parseFloat(trophy.style.top || 0) + 55;
+          const midX = (x1 + x2) / 2;
+          const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', 'rgba(251, 191, 36, 0.75)');
+          path.setAttribute('stroke-width', '2.2');
+          path.setAttribute('marker-end', 'url(#bracket-arrow)');
+          svg.appendChild(path);
 
         // Path transparan tebal untuk klik/tap di HP
         const hit = document.createElementNS(ns, 'path');

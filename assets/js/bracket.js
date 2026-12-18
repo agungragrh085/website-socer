@@ -2,31 +2,18 @@ window.Bracket = {
   connectingFrom: null,
 
   getDefaultBracket() {
-    const d = Utils.formatShortDate(new Date());
-    const L = CONFIG.DEFAULT_LOGO;
-    return [
-      { id: 'g1', round: 'Penyisihan Grup', date: d, teamA: 'Spanyol', scoreA: 2, teamB: 'Prancis', scoreB: 1, logoA: L, logoB: L, x: 30, y: 50, links: ['r16a'] },
-      { id: 'g2', round: 'Penyisihan Grup', date: d, teamA: 'Argentina', scoreA: 3, teamB: 'Inggris', scoreB: 0, logoA: L, logoB: L, x: 30, y: 230, links: ['r16b'] },
-      { id: 'r16a', round: '16 Besar', date: d, teamA: 'Spanyol', scoreA: 3, teamB: 'Belanda', scoreB: 1, logoA: L, logoB: L, x: 330, y: 50, links: ['qf1'] },
-      { id: 'r16b', round: '16 Besar', date: d, teamA: 'Argentina', scoreA: 2, teamB: 'Portugal', scoreB: 0, logoA: L, logoB: L, x: 330, y: 230, links: ['qf2'] },
-      { id: 'qf1', round: '8 Besar', date: d, teamA: 'Spanyol', scoreA: 2, teamB: 'Jerman', scoreB: 1, logoA: L, logoB: L, x: 630, y: 50, links: ['sf1'] },
-      { id: 'qf2', round: '8 Besar', date: d, teamA: 'Argentina', scoreA: 1, teamB: 'Brasil', scoreB: 0, logoA: L, logoB: L, x: 630, y: 230, links: ['sf2'] },
-      { id: 'sf1', round: 'Semifinal', date: d, teamA: 'Spanyol', scoreA: 2, teamB: 'Prancis', scoreB: 1, logoA: L, logoB: L, x: 930, y: 50, links: ['f1'] },
-      { id: 'sf2', round: 'Semifinal', date: d, teamA: 'Argentina', scoreA: 3, teamB: 'Inggris', scoreB: 0, logoA: L, logoB: L, x: 930, y: 230, links: ['f1'] },
-      { id: 'f1', round: 'Final', date: d, teamA: 'Spanyol', scoreA: 1, teamB: 'Argentina', scoreB: 0, logoA: L, logoB: L, x: 1230, y: 140, links: [] }
-    ];
+    return [];
   },
 
   ROUNDS: ['Penyisihan Grup', '16 Besar', '8 Besar', 'Semifinal', 'Final'],
 
   ensureData() {
-    const data = APP_STATE.bracketData;
-    if (!Array.isArray(data)) {
-      APP_STATE.bracketData = Bracket.getDefaultBracket();
-      StorageService.save();
-    }
-  },
-
+      if (!Array.isArray(APP_STATE.bracketData)) {
+        APP_STATE.bracketData = [];
+        StorageService.save();
+      }
+    },
+  
   syncFromMatches() {
     if (!APP_STATE.matchesData) return false;
     const matches = APP_STATE.matchesData;
@@ -357,16 +344,22 @@ window.Bracket = {
     Bracket.drawLines();
   },
 
-  deleteNode(id, event) {
-    if (event) event.stopPropagation();
-    if (!confirm('Hapus kartu pertandingan ini?')) return;
-    APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.id !== id);
-    APP_STATE.bracketData.forEach(n => {
-      if (Array.isArray(n.links)) n.links = n.links.filter(t => t !== id);
-    });
-    StorageService.save();
-    Bracket.render();
-  },
+    deleteNode(id, event) {
+      if (event) event.stopPropagation();
+      if (!confirm('Hapus kartu pertandingan ini?')) return;
+  
+      const node = APP_STATE.bracketData.find(n => n.id === id);
+      if (node && node.matchId && APP_STATE.matchesData[node.matchId]) {
+        delete APP_STATE.matchesData[node.matchId];
+      }
+  
+      APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.id !== id);
+      APP_STATE.bracketData.forEach(n => {
+        if (Array.isArray(n.links)) n.links = n.links.filter(t => t !== id);
+      });
+      StorageService.save();
+      Bracket.render();
+    },
 
   addNode() {
     if (!APP_STATE.isAdmin) return;
@@ -452,36 +445,47 @@ window.Bracket = {
     document.addEventListener('pointercancel', onUp);
   },
 
-  updateTrophy() {
-    const canvas = document.getElementById('bracket-canvas');
-    const trophy = document.getElementById('bracket-trophy-box');
-    if (!canvas || !trophy) return;
-
-    const finals = APP_STATE.bracketData.filter(n => (n.round || '').toLowerCase().trim() === 'final');
-    let target = null;
-    if (finals.length) target = finals.reduce((a, b) => (b.x > a.x ? b : a));
-    else if (APP_STATE.bracketData.length) {
-      target = APP_STATE.bracketData.reduce((a, b) => (b.x > a.x ? b : a));
-    }
-    if (!target) return;
-
-    const cardEl = canvas.querySelector(`.match-card[data-id="${target.id}"]`);
-    const w = cardEl ? cardEl.offsetWidth : 210;
-    const h = cardEl ? cardEl.offsetHeight : 100;
-    const trophyW = 130;
-    const trophyH = 110;
-
-    let tx = target.x + w + 90;
-    let ty = target.y + (h - trophyH) / 2;
-    const maxX = canvas.clientWidth - trophyW - 8;
-    const maxY = canvas.clientHeight - trophyH - 8;
-    tx = Math.max(8, Math.min(maxX, tx));
-    ty = Math.max(8, Math.min(maxY, ty));
-
-    trophy.style.left = tx + 'px';
-    trophy.style.top = ty + 'px';
-    trophy.dataset.fromId = target.id;
-  },
+    updateTrophy() {
+      const canvas = document.getElementById('bracket-canvas');
+      const trophy = document.getElementById('bracket-trophy-box');
+      if (!canvas || !trophy) return;
+  
+      if (!APP_STATE.bracketData || APP_STATE.bracketData.length === 0) {
+        trophy.style.display = 'none';
+        return;
+      }
+      trophy.style.display = 'flex';
+  
+      const finals = APP_STATE.bracketData.filter(n => {
+        const r = (n.round || '').toLowerCase().trim();
+        return r.includes('final');
+      });
+  
+      let target = finals.length
+        ? finals.reduce((a, b) => (b.x > a.x ? b : a))
+        : APP_STATE.bracketData.reduce((a, b) => (b.x > a.x ? b : a));
+  
+      if (!target) return;
+  
+      const cardEl = canvas.querySelector(`.match-card[data-id="${target.id}"]`);
+      const w = cardEl ? cardEl.offsetWidth : 210;
+      const h = cardEl ? cardEl.offsetHeight : 100;
+      const trophyW = 130;
+      const trophyH = 110;
+  
+      let tx = target.x + w + 90;
+      let ty = target.y + (h - trophyH) / 2;
+      const maxX = canvas.clientWidth - trophyW - 8;
+      const maxY = canvas.clientHeight - trophyH - 8;
+      tx = Math.max(8, Math.min(maxX, tx));
+      ty = Math.max(8, Math.min(maxY, ty));
+  
+      trophy.style.left = tx + 'px';
+      trophy.style.top = ty + 'px';
+  
+      // Hanya gambar garis penghubung ke piala jika memang ada babak Final
+      trophy.dataset.fromId = finals.length ? target.id : '';
+    },
 
   drawLines() {
     const canvas = document.getElementById('bracket-canvas');

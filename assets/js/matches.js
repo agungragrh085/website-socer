@@ -1,31 +1,6 @@
 window.Matches = {
   getDefaultMatches() {
-    const futsalForm = Pitch.getDefaultFormation('futsal');
-    const sepakForm = Pitch.getDefaultFormation('sepakbola');
-    return {
-      'm_default': {
-        competition: 'Final Piala Dunia',
-        scheduleStart: '2024-11-20T20:00',
-        scheduleEnd: '2024-11-20T22:00',
-        teamA: 'Spanyol', logoA: CONFIG.DEFAULT_LOGO, scoreA: 0,
-        teamB: 'Argentina', logoB: CONFIG.DEFAULT_LOGO, scoreB: 0,
-        compLogo: CONFIG.DEFAULT_TROPHY,
-        trophyImg: CONFIG.DEFAULT_TROPHY,
-        category: 'sepakbola',
-        formation: sepakForm
-      },
-      'm_futsal_default': {
-        competition: 'Liga Futsal UNWAHAS',
-        scheduleStart: '2024-11-21T19:00',
-        scheduleEnd: '2024-11-21T21:00',
-        teamA: 'Futsal A', logoA: CONFIG.DEFAULT_LOGO, scoreA: 0,
-        teamB: 'Futsal B', logoB: CONFIG.DEFAULT_LOGO, scoreB: 0,
-        compLogo: CONFIG.DEFAULT_TROPHY,
-        trophyImg: CONFIG.DEFAULT_TROPHY,
-        category: 'futsal',
-        formation: futsalForm
-      }
-    };
+    return {};
   },
 
   isFavorite(id) {
@@ -195,16 +170,16 @@ window.Matches = {
     App.openMatch(newId);
   },
 
-  deleteCurrent() {
-    if (!APP_STATE.currentMatchId) return alert('Tidak ada pertandingan yang dipilih.');
-    if (!confirm('Apakah Anda yakin ingin menghapus pertandingan ini secara permanen?')) return;
-    const delId = APP_STATE.currentMatchId;
-    delete APP_STATE.matchesData[delId];
-    if (Array.isArray(APP_STATE.bracketData)) {
-      APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.matchId !== delId);
+    deleteCurrent() {
+      if (!APP_STATE.currentMatchId) return alert('Tidak ada pertandingan yang dipilih.');
+      if (!confirm('Apakah Anda yakin ingin menghapus pertandingan ini secara permanen?')) return;
+      const delId = APP_STATE.currentMatchId;
+      delete APP_STATE.matchesData[delId];
+      if (Array.isArray(APP_STATE.bracketData)) {
+        APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.matchId !== delId);
+      }
+      StorageService.save();
+      alert('Pertandingan berhasil dihapus!');
+      App.switchPage('landing');
     }
-    StorageService.save();
-    alert('Pertandingan berhasil dihapus!');
-    App.switchPage('landing');
-  }
 };

@@ -23,9 +23,17 @@ window.Pitch = {
         { x: 14, y: 69 }, { x: 32, y: 70 }, { x: 50, y: 71 }, { x: 68, y: 70 }, { x: 86, y: 69 },
         { x: 36, y: 58 }, { x: 64, y: 58 }
       ]
+    },
+    '4-2-2-2': {
+      positions: [
+        { x: 50, y: 90 }, // Kiper
+        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 }, // Bek 4
+        { x: 34, y: 70 }, { x: 66, y: 70 }, // Double Pivot (2)
+        { x: 20, y: 61 }, { x: 80, y: 61 }, // Gelandang Serang / Sayap (2)
+        { x: 38, y: 53 }, { x: 62, y: 53 } // 2 Striker
+      ]
     }
   },
-
   mirrorForTeamB(pos) {
     return { x: pos.x, y: 100 - pos.y };
   },

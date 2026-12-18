@@ -9,13 +9,14 @@ window.App = {
     if (ui.category) APP_STATE.currentCategory = ui.category;
     if (ui.currentMatchId) APP_STATE.currentMatchId = ui.currentMatchId;
 
-    // Restore halaman terakhir saat refresh
+    if (window.Bracket) Bracket.syncFromMatches();
+
     const page = ui.page || 'landing';
-    if (page === 'admin' || page === 'user') {
-      if (APP_STATE.currentMatchId && APP_STATE.matchesData[APP_STATE.currentMatchId]) {
-        App.openMatch(APP_STATE.currentMatchId, true);
-      } else {
+    if ((page === 'admin' || page === 'user') && APP_STATE.currentMatchId && APP_STATE.matchesData[APP_STATE.currentMatchId]) {
+      if (page === 'admin' && !APP_STATE.isAdmin) {
         App.switchPage('landing');
+      } else {
+        App.openMatch(APP_STATE.currentMatchId, true);
       }
     } else {
       App.switchPage(page);
@@ -41,6 +42,7 @@ window.App = {
 
   updateCategoryUI() {
     const cat = APP_STATE.currentCategory || 'live';
+
     ['live', 'sepakbola', 'futsal'].forEach(c => {
       const el = document.getElementById(`cat-${c}`);
       if (!el) return;
@@ -86,6 +88,7 @@ window.App = {
       if (nav) nav.classList.add('active');
       if (window.Bracket) {
         Bracket.connectingFrom = null;
+        Bracket.syncFromMatches();
         Bracket.render();
       }
     } else if (page === 'history') {
@@ -147,9 +150,12 @@ window.App = {
         APP_STATE.tempFormation = JSON.parse(JSON.stringify(data.formation));
       }
 
+      APP_STATE.currentFormationTemplate = (data.formation && data.formation.templateName) || (category === 'futsal' ? 'Futsal' : '4-3-3');
+
       document.getElementById('admin-teamA-label').innerText = data.teamA;
       document.getElementById('admin-teamB-label').innerText = data.teamB;
       Pitch.renderAdmin(category);
+      Admin.bindLiveFormAutoSave();
       App.switchPage('admin');
     } else {
       document.getElementById('user-comp-logo').src = data.compLogo || '';
@@ -169,8 +175,9 @@ window.App = {
       UI.updateStatusDisplay('user-status', status);
 
       if (category === 'sepakbola') {
-        document.getElementById('user-formationA').innerText = (data.formation && data.formation.templateName) || '4-3-3';
-        document.getElementById('user-formationB').innerText = (data.formation && data.formation.templateName) || '4-3-3';
+        const tplName = (data.formation && data.formation.templateName) || '4-3-3';
+        document.getElementById('user-formationA').innerText = tplName;
+        document.getElementById('user-formationB').innerText = tplName;
       } else {
         document.getElementById('user-formationA').innerText = 'Futsal (5 Pemain)';
         document.getElementById('user-formationB').innerText = 'Futsal (5 Pemain)';

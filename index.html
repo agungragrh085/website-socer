@@ -17,52 +17,97 @@
   <body class="min-h-screen flex flex-col">
 
     <!-- ================= NAVBAR ================= -->
-    <nav class="bg-[#1e293b]/90 backdrop-blur-md border-b border-gray-700 sticky top-0 z-50">
-      <div class="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex justify-between items-center gap-2">
-        <div class="flex items-center gap-2 cursor-pointer" onclick="App.switchPage('landing')">
-          <div class="bg-amber-500 text-black font-black px-2 py-1 rounded shadow-md text-sm">UWH</div>
-          <span class="text-base sm:text-xl font-bold tracking-wider hidden sm:block">UNWAHAS</span>
-        </div>
-    
-        <!-- Menu Desktop -->
-        <div class="hidden md:flex items-center gap-5 text-sm font-semibold text-gray-300">
-          <a href="#" id="nav-live" class="nav-tab active" onclick="App.filterCategory('live')">Live</a>
-          <a href="#" id="nav-sepakbola" class="nav-tab" onclick="App.filterCategory('sepakbola')">Sepakbola</a>
-          <a href="#" id="nav-futsal" class="nav-tab" onclick="App.filterCategory('futsal')">Futsal</a>
-          <a href="#" id="nav-bracket" class="nav-tab" onclick="App.switchPage('bracket')">Bagan</a>
-          <a href="#" id="nav-history" class="nav-tab" onclick="App.switchPage('history')">History</a>
-        </div>
-    
-        <div class="flex items-center gap-2">
-          <div id="admin-indicator" class="hidden items-center gap-2">
-            <span class="bg-emerald-500/20 border border-emerald-500/50 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs text-emerald-400">
-              <i class="fa-solid fa-shield-halved mr-1"></i> Admin
-            </span>
-            <button onclick="Admin.logout()" class="bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white border border-red-500/50 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold transition">
-              <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
-            </button>
-          </div>
-    
-          <button id="btn-login" onclick="UI.openModal('loginModal')" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-2.5 sm:px-4 py-1.5 rounded text-xs sm:text-sm transition shadow-md">
-            Login
-          </button>
-    
-          <!-- Tombol Hamburger HP -->
-          <button id="btn-hamburger" onclick="toggleMobileMenu()" class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg bg-[#0f172a] border border-gray-600 text-amber-400">
-            <i class="fa-solid fa-bars text-lg"></i>
-          </button>
-        </div>
+<nav class="bg-[#1e293b]/90 backdrop-blur-md border-b border-gray-700 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex justify-between items-center gap-2">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="App.switchPage('landing')">
+      <div class="bg-amber-500 text-black font-black px-2 py-1 rounded shadow-md text-sm">UWH</div>
+      <span class="text-base sm:text-xl font-bold tracking-wider hidden sm:block">UNWAHAS</span>
+    </div>
+
+    <!-- Menu Desktop -->
+    <div class="hidden md:flex items-center gap-5 text-sm font-semibold text-gray-300">
+      <a href="#" id="nav-live" class="nav-tab active" onclick="App.filterCategory('live')">Live</a>
+      <a href="#" id="nav-sepakbola" class="nav-tab" onclick="App.filterCategory('sepakbola')">Sepakbola</a>
+      <a href="#" id="nav-futsal" class="nav-tab" onclick="App.filterCategory('futsal')">Futsal</a>
+      <a href="#" id="nav-bracket" class="nav-tab" onclick="App.switchPage('bracket')">Bagan</a>
+      <a href="#" id="nav-history" class="nav-tab" onclick="App.switchPage('history')">History</a>
+    </div>
+
+    <!-- Kanan Desktop: Admin + Login -->
+    <div class="hidden md:flex items-center gap-2">
+      <div id="admin-indicator" class="hidden items-center gap-2">
+        <span class="bg-emerald-500/20 border border-emerald-500/50 px-3 py-1 rounded-full text-xs text-emerald-400">
+          <i class="fa-solid fa-shield-halved mr-1"></i> Admin
+        </span>
+        <button onclick="Admin.logout()" class="bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white border border-red-500/50 px-3 py-1 rounded-full text-xs font-bold transition">
+          <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+        </button>
       </div>
-    
-      <!-- Menu Dropdown HP -->
-      <div id="mobile-menu" class="hidden md:hidden border-t border-gray-700 bg-[#0f172a] px-3 py-2 space-y-1">
-        <a href="#" onclick="App.filterCategory('live'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Live</a>
-        <a href="#" onclick="App.filterCategory('sepakbola'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Sepakbola</a>
-        <a href="#" onclick="App.filterCategory('futsal'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Futsal</a>
-        <a href="#" onclick="App.switchPage('bracket'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">Bagan</a>
-        <a href="#" onclick="App.switchPage('history'); toggleMobileMenu(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-200 hover:bg-gray-800">History</a>
+      <button id="btn-login" onclick="UI.openModal('loginModal')" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-1.5 rounded text-sm transition shadow-md">
+        Admin Login
+      </button>
+    </div>
+
+    <!-- Kanan HP: cuma tombol Hamburger -->
+    <button id="btn-hamburger" onclick="toggleMobileMenu(true)" class="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-[#0f172a] border border-gray-600 text-amber-400">
+      <i class="fa-solid fa-bars text-lg"></i>
+    </button>
+  </div>
+</nav>
+
+<!-- BACKDROP & DRAWER MENU HP (GAYA GAMBAR 3) -->
+<div id="mobile-backdrop" class="mobile-drawer-backdrop" onclick="toggleMobileMenu(false)"></div>
+<aside id="mobile-drawer" class="mobile-drawer">
+  <div class="mobile-drawer-header">
+    <div class="flex items-center gap-2">
+      <div class="bg-amber-500 text-black font-black px-2 py-1 rounded text-xs">UWH</div>
+      <span class="text-sm font-bold text-white tracking-wide">UNWAHAS</span>
+    </div>
+    <button onclick="toggleMobileMenu(false)" class="w-8 h-8 rounded-lg bg-white/5 text-gray-300 flex items-center justify-center">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <div class="mobile-drawer-body">
+    <a href="#" id="mnav-live" class="mobile-drawer-item active" onclick="App.filterCategory('live'); toggleMobileMenu(false)">
+      <i class="fa-solid fa-house w-4 text-center"></i> Live
+    </a>
+    <a href="#" id="mnav-sepakbola" class="mobile-drawer-item" onclick="App.filterCategory('sepakbola'); toggleMobileMenu(false)">
+      <i class="fa-solid fa-futbol w-4 text-center"></i> Sepakbola
+    </a>
+    <a href="#" id="mnav-futsal" class="mobile-drawer-item" onclick="App.filterCategory('futsal'); toggleMobileMenu(false)">
+      <i class="fa-solid fa-circle-notch w-4 text-center"></i> Futsal
+    </a>
+    <a href="#" id="mnav-bracket" class="mobile-drawer-item" onclick="App.switchPage('bracket'); toggleMobileMenu(false)">
+      <i class="fa-solid fa-sitemap w-4 text-center"></i> Bagan
+    </a>
+    <a href="#" id="mnav-history" class="mobile-drawer-item" onclick="App.switchPage('history'); toggleMobileMenu(false)">
+      <i class="fa-solid fa-clock-rotate-left w-4 text-center"></i> History
+    </a>
+
+    <div class="mobile-drawer-divider"></div>
+
+    <div class="mobile-drawer-profile">
+      <div class="mobile-drawer-avatar">
+        <i class="fa-solid fa-user"></i>
       </div>
-    </nav>
+      <div>
+        <div id="m-profile-name" class="text-sm font-bold text-white">Guest</div>
+        <div id="m-profile-sub" class="text-[11px] text-gray-400">Belum login</div>
+      </div>
+    </div>
+
+    <div class="mobile-drawer-divider"></div>
+
+    <!-- Tombol Login / Logout di dalam hamburger -->
+    <button id="m-btn-login" onclick="toggleMobileMenu(false); UI.openModal('loginModal')" class="mobile-drawer-action login">
+      <i class="fa-solid fa-right-to-bracket w-4 text-center"></i> Login Admin
+    </button>
+    <button id="m-btn-logout" onclick="toggleMobileMenu(false); Admin.logout()" class="mobile-drawer-action logout" style="display:none">
+      <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Keluar Admin
+    </button>
+  </div>
+</aside>
 
     <!-- ================= PAGE: LANDING / LIVE ================= -->
     <main id="page-landing" class="flex-grow bg-stadium flex flex-col items-center pt-8 sm:pt-10 px-2 sm:px-0">
@@ -330,11 +375,17 @@
     <script src="assets/js/admin.js"></script>
     <script src="assets/js/app.js"></script>
     <script>
-    window.toggleMobileMenu = function(force) {
-      const menu = document.getElementById('mobile-menu');
-      if (!menu) return;
-      if (typeof force === 'boolean') menu.classList.toggle('hidden', !force);
-      else menu.classList.toggle('hidden');
+    window.toggleMobileMenu = function(open) {
+      const drawer = document.getElementById('mobile-drawer');
+      const backdrop = document.getElementById('mobile-backdrop');
+      if (!drawer || !backdrop) return;
+      if (open) {
+        drawer.classList.add('open');
+        backdrop.classList.add('active');
+      } else {
+        drawer.classList.remove('open');
+        backdrop.classList.remove('active');
+      }
     };
   </script>
   </body>

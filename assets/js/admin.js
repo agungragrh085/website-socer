@@ -19,7 +19,11 @@ window.Admin = {
 
       UI.closeModal('loginModal');
       Matches.renderLanding();
-      Bracket.render();
+      if (window.Bracket) {
+        Bracket.syncFromMatches();
+        Bracket.render();
+      }
+      if (window.App && App.syncMobileDrawerUI) App.syncMobileDrawerUI();
       StorageService.save();
     } else {
       alert('Password Salah! (' + CONFIG.ADMIN_PASSWORD + ')');
@@ -40,6 +44,7 @@ window.Admin = {
       indicator.classList.remove('flex');
     }
 
+    if (window.App && App.syncMobileDrawerUI) App.syncMobileDrawerUI();
     App.switchPage('landing');
   },
 
@@ -62,16 +67,19 @@ window.Admin = {
         indicator.classList.remove('flex');
       }
     }
+
+    if (window.App && App.syncMobileDrawerUI) App.syncMobileDrawerUI();
   },
 
   onCategoryChange(category) {
     APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
     if (category === 'sepakbola') APP_STATE.currentFormationTemplate = '4-3-3';
+    else APP_STATE.currentFormationTemplate = 'Futsal';
     Pitch.persistFormationToMatch();
     Pitch.renderAdmin(category);
     Admin.bindLiveFormAutoSave();
   },
-  
+
   bindLiveFormAutoSave() {
     const id = APP_STATE.currentMatchId;
     if (!id || !APP_STATE.matchesData[id]) return;
@@ -83,6 +91,7 @@ window.Admin = {
       el.oninput = () => {
         match[key] = isNum ? (parseInt(el.value) || 0) : el.value;
         StorageService.save();
+        if (window.Bracket) Bracket.syncFromMatches();
       };
     };
 
@@ -123,9 +132,18 @@ window.Admin = {
       if (fileA) match.logoA = await Utils.readFileAsDataURL(fileA);
       if (fileB) match.logoB = await Utils.readFileAsDataURL(fileB);
       if (fileComp) match.compLogo = await Utils.readFileAsDataURL(fileComp);
-      if (fileTrophy) match.trophyImg = await Utils.readFileAsDataURL(fileTrophy);
+      if (fileTrophy && window.Bracket && Bracket.processTrophyFile) {
+        match.trophyImg = await Bracket.processTrophyFile(fileTrophy);
+      } else if (fileTrophy) {
+        match.trophyImg = await Utils.readFileAsDataURL(fileTrophy);
+      }
 
       StorageService.save();
+      if (window.Bracket) {
+        Bracket.syncFromMatches();
+        Bracket.render();
+      }
+
       alert('Data & Formasi Berhasil Disimpan!');
       setTimeout(() => App.switchPage('landing'), 100);
     } catch (err) {

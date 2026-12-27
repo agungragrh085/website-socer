@@ -1,6 +1,33 @@
 window.Bracket = {
   connectingFrom: null,
 
+  // Piala default umum (SVG emas transparan, bukan Piala Dunia)
+  DEFAULT_TROPHY_SVG: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="35%" stop-color="#fbbf24"/>
+          <stop offset="70%" stop-color="#d97706"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+        <linearGradient id="goldDark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#b45309"/>
+          <stop offset="100%" stop-color="#78350f"/>
+        </linearGradient>
+      </defs>
+      <path d="M32 24 C10 24, 8 52, 34 56" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M88 24 C110 24, 112 52, 86 56" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M30 14 H90 V40 C90 62, 72 74, 60 76 C48 74, 30 62, 30 40 Z" fill="url(#gold)" stroke="#92400e" stroke-width="2"/>
+      <path d="M53 75 H67 L65 96 H55 Z" fill="url(#goldDark)"/>
+      <rect x="44" y="96" width="32" height="7" rx="3" fill="url(#gold)" stroke="#92400e" stroke-width="1.5"/>
+      <rect x="49" y="103" width="22" height="12" fill="url(#goldDark)"/>
+      <rect x="34" y="115" width="52" height="10" rx="3" fill="url(#gold)" stroke="#92400e" stroke-width="2"/>
+      <rect x="28" y="125" width="64" height="9" rx="4" fill="url(#goldDark)" stroke="#78350f" stroke-width="2"/>
+      <path d="M40 24 C40 42, 46 54, 54 62" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  `),
+
   getDefaultBracket() {
     return [];
   },
@@ -8,12 +35,172 @@ window.Bracket = {
   ROUNDS: ['Penyisihan Grup', '16 Besar', '8 Besar', 'Semifinal', 'Final'],
 
   ensureData() {
-      if (!Array.isArray(APP_STATE.bracketData)) {
-        APP_STATE.bracketData = [];
-        StorageService.save();
-      }
-    },
-  
+    if (!Array.isArray(APP_STATE.bracketData)) {
+      APP_STATE.bracketData = [];
+      StorageService.save();
+    }
+  },
+
+  getTrophySrc() {
+    if (APP_STATE.customTrophy) return APP_STATE.customTrophy;
+    return Bracket.DEFAULT_TROPHY_SVG;
+  },
+
+  // Hapus background gambar piala otomatis (flood-fill pinggir + crop transparan)
+  processTrophyFile(file, maxSize = 220) {
+    return new Promise((resolve) => {
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = Math.min(1, 420 / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+
+            const sampleIdx = [
+              0,
+              (w - 1) * 4,
+              ((h - 1) * w) * 4,
+              ((h - 1) * w + (w - 1)) * 4,
+              Math.floor(w / 2) * 4,
+              ((h - 1) * w + Math.floor(w / 2)) * 4
+            ];
+            let sr = 0, sg = 0, sb = 0, sa = 0;
+            sampleIdx.forEach(i => {
+              sr += data[i]; sg += data[i + 1]; sb += data[i + 2]; sa += data[i + 3];
+            });
+            const n = sampleIdx.length;
+            const bgR = sr / n, bgG = sg / n, bgB = sb / n;
+
+            const colorDist = (i, r, g, b) => {
+              const dr = data[i] - r;
+              const dg = data[i + 1] - g;
+              const db = data[i + 2] - b;
+              return Math.sqrt(dr * dr + dg * dg + db * db);
+            };
+
+            let maxCornerDiff = 0;
+            sampleIdx.forEach(i => {
+              const d = colorDist(i, bgR, bgG, bgB);
+              if (d > maxCornerDiff) maxCornerDiff = d;
+            });
+
+            const tol = 54;
+            if (sa / n > 10 && maxCornerDiff < 70) {
+              const visited = new Uint8Array(w * h);
+              const queue = [];
+              const pushPixel = (x, y) => {
+                if (x < 0 || y < 0 || x >= w || y >= h) return;
+                const p = y * w + x;
+                if (visited[p]) return;
+                const i = p * 4;
+                if (data[i + 3] < 20 || colorDist(i, bgR, bgG, bgB) <= tol) {
+                  visited[p] = 1;
+                  queue.push(p);
+                }
+              };
+
+              for (let x = 0; x < w; x++) { pushPixel(x, 0); pushPixel(x, h - 1); }
+              for (let y = 0; y < h; y++) { pushPixel(0, y); pushPixel(w - 1, y); }
+
+              let head = 0;
+              while (head < queue.length) {
+                const p = queue[head++];
+                const x = p % w;
+                const y = Math.floor(p / w);
+                const i = p * 4;
+                data[i + 3] = 0;
+                pushPixel(x + 1, y);
+                pushPixel(x - 1, y);
+                pushPixel(x, y + 1);
+                pushPixel(x, y - 1);
+              }
+
+              // Haluskan tepi sisa background
+              for (let p = 0; p < w * h; p++) {
+                const i = p * 4;
+                if (data[i + 3] > 0 && colorDist(i, bgR, bgG, bgB) < tol * 1.15) {
+                  const x = p % w;
+                  const y = Math.floor(p / w);
+                  let nearTransparent = false;
+                  if (x > 0 && data[(p - 1) * 4 + 3] === 0) nearTransparent = true;
+                  if (x < w - 1 && data[(p + 1) * 4 + 3] === 0) nearTransparent = true;
+                  if (y > 0 && data[(p - w) * 4 + 3] === 0) nearTransparent = true;
+                  if (y < h - 1 && data[(p + w) * 4 + 3] === 0) nearTransparent = true;
+                  if (nearTransparent) data[i + 3] = 0;
+                }
+              }
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+
+            // Crop mengikuti objek piala yang tersisa
+            let minX = w, minY = h, maxX = 0, maxY = 0;
+            let found = false;
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                if (data[(y * w + x) * 4 + 3] > 25) {
+                  if (x < minX) minX = x;
+                  if (y < minY) minY = y;
+                  if (x > maxX) maxX = x;
+                  if (y > maxY) maxY = y;
+                  found = true;
+                }
+              }
+            }
+
+            if (!found) return resolve(canvas.toDataURL('image/png'));
+
+            const pad = 4;
+            const cropX = Math.max(0, minX - pad);
+            const cropY = Math.max(0, minY - pad);
+            const cropW = Math.min(w - cropX, (maxX - minX + 1) + pad * 2);
+            const cropH = Math.min(h - cropY, (maxY - minY + 1) + pad * 2);
+
+            const outScale = Math.min(1, maxSize / Math.max(cropW, cropH));
+            const outW = Math.max(1, Math.round(cropW * outScale));
+            const outH = Math.max(1, Math.round(cropH * outScale));
+
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outW;
+            outCanvas.height = outH;
+            const outCtx = outCanvas.getContext('2d');
+            outCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+
+            resolve(outCanvas.toDataURL('image/png'));
+          } catch (err) {
+            console.warn('[processTrophyFile] fallback', err);
+            resolve(e.target.result);
+          }
+        };
+        img.onerror = () => resolve(e.target.result);
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+  },
+
+  async handleTrophyUpload(file) {
+    if (!file) return;
+    const processed = await Bracket.processTrophyFile(file);
+    if (!processed) return alert('Gagal memproses gambar piala.');
+    APP_STATE.customTrophy = processed;
+    StorageService.save();
+    Bracket.render();
+  },
+
   syncFromMatches() {
     if (!APP_STATE.matchesData) return false;
     const matches = APP_STATE.matchesData;
@@ -89,7 +276,7 @@ window.Bracket = {
     if (hint) {
       hint.classList.toggle('hidden', !APP_STATE.isAdmin);
       if (APP_STATE.isAdmin) {
-        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik kuning di kanan-tengah kartu ke kartu tujuan untuk menyambung. Klik/tap 2x kepala panah untuk memutus sambungan.';
+        hint.innerHTML = '<i class="fa-solid fa-info-circle text-amber-500"></i> Mode Admin: Tarik titik kuning di kanan-tengah kartu ke kartu tujuan untuk menyambung. Klik/tap 2x kepala panah untuk memutus sambungan. Klik gambar piala untuk mengganti piala custom.';
       }
     }
 
@@ -104,8 +291,38 @@ window.Bracket = {
 
     const trophy = document.createElement('div');
     trophy.id = 'bracket-trophy-box';
-    trophy.className = 'trophy-final-box';
-    trophy.innerHTML = `<img src="${CONFIG.DEFAULT_TROPHY}" alt="Piala"><span>Juara</span>`;
+    trophy.className = 'trophy-final-box' + (APP_STATE.isAdmin ? ' admin-trophy' : '');
+    trophy.innerHTML = `
+      <img src="${Bracket.getTrophySrc()}" alt="Piala">
+      <span>Juara</span>
+      ${APP_STATE.isAdmin ? '<div class="trophy-edit-badge"><i class="fa-solid fa-camera"></i> Ganti Piala</div>' : ''}
+      ${APP_STATE.isAdmin && APP_STATE.customTrophy ? '<button type="button" class="trophy-reset-btn" title="Kembalikan piala default">Reset</button>' : ''}
+      <input type="file" id="bracket-trophy-input" accept="image/*" style="display:none">
+    `;
+
+    if (APP_STATE.isAdmin) {
+      const input = trophy.querySelector('#bracket-trophy-input');
+      trophy.addEventListener('click', (e) => {
+        if (e.target.closest('.trophy-reset-btn')) return;
+        if (input) input.click();
+      });
+      if (input) {
+        input.addEventListener('change', () => {
+          const f = input.files && input.files[0];
+          if (f) Bracket.handleTrophyUpload(f);
+        });
+      }
+      const resetBtn = trophy.querySelector('.trophy-reset-btn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          APP_STATE.customTrophy = null;
+          StorageService.save();
+          Bracket.render();
+        });
+      }
+    }
+
     canvas.appendChild(trophy);
 
     let maxY = 0;
@@ -344,22 +561,22 @@ window.Bracket = {
     Bracket.drawLines();
   },
 
-    deleteNode(id, event) {
-      if (event) event.stopPropagation();
-      if (!confirm('Hapus kartu pertandingan ini?')) return;
-  
-      const node = APP_STATE.bracketData.find(n => n.id === id);
-      if (node && node.matchId && APP_STATE.matchesData[node.matchId]) {
-        delete APP_STATE.matchesData[node.matchId];
-      }
-  
-      APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.id !== id);
-      APP_STATE.bracketData.forEach(n => {
-        if (Array.isArray(n.links)) n.links = n.links.filter(t => t !== id);
-      });
-      StorageService.save();
-      Bracket.render();
-    },
+  deleteNode(id, event) {
+    if (event) event.stopPropagation();
+    if (!confirm('Hapus kartu pertandingan ini?')) return;
+
+    const node = APP_STATE.bracketData.find(n => n.id === id);
+    if (node && node.matchId && APP_STATE.matchesData[node.matchId]) {
+      delete APP_STATE.matchesData[node.matchId];
+    }
+
+    APP_STATE.bracketData = APP_STATE.bracketData.filter(n => n.id !== id);
+    APP_STATE.bracketData.forEach(n => {
+      if (Array.isArray(n.links)) n.links = n.links.filter(t => t !== id);
+    });
+    StorageService.save();
+    Bracket.render();
+  },
 
   addNode() {
     if (!APP_STATE.isAdmin) return;
@@ -445,47 +662,46 @@ window.Bracket = {
     document.addEventListener('pointercancel', onUp);
   },
 
-    updateTrophy() {
-      const canvas = document.getElementById('bracket-canvas');
-      const trophy = document.getElementById('bracket-trophy-box');
-      if (!canvas || !trophy) return;
-  
-      if (!APP_STATE.bracketData || APP_STATE.bracketData.length === 0) {
-        trophy.style.display = 'none';
-        return;
-      }
-      trophy.style.display = 'flex';
-  
-      const finals = APP_STATE.bracketData.filter(n => {
-        const r = (n.round || '').toLowerCase().trim();
-        return r.includes('final');
-      });
-  
-      let target = finals.length
-        ? finals.reduce((a, b) => (b.x > a.x ? b : a))
-        : APP_STATE.bracketData.reduce((a, b) => (b.x > a.x ? b : a));
-  
-      if (!target) return;
-  
-      const cardEl = canvas.querySelector(`.match-card[data-id="${target.id}"]`);
-      const w = cardEl ? cardEl.offsetWidth : 210;
-      const h = cardEl ? cardEl.offsetHeight : 100;
-      const trophyW = 130;
-      const trophyH = 110;
-  
-      let tx = target.x + w + 90;
-      let ty = target.y + (h - trophyH) / 2;
-      const maxX = canvas.clientWidth - trophyW - 8;
-      const maxY = canvas.clientHeight - trophyH - 8;
-      tx = Math.max(8, Math.min(maxX, tx));
-      ty = Math.max(8, Math.min(maxY, ty));
-  
-      trophy.style.left = tx + 'px';
-      trophy.style.top = ty + 'px';
-  
-      // Hanya gambar garis penghubung ke piala jika memang ada babak Final
-      trophy.dataset.fromId = finals.length ? target.id : '';
-    },
+  updateTrophy() {
+    const canvas = document.getElementById('bracket-canvas');
+    const trophy = document.getElementById('bracket-trophy-box');
+    if (!canvas || !trophy) return;
+
+    if (!APP_STATE.bracketData || APP_STATE.bracketData.length === 0) {
+      trophy.style.display = 'none';
+      return;
+    }
+    trophy.style.display = 'flex';
+
+    const finals = APP_STATE.bracketData.filter(n => {
+      const r = (n.round || '').toLowerCase().trim();
+      return r.includes('final');
+    });
+
+    let target = finals.length
+      ? finals.reduce((a, b) => (b.x > a.x ? b : a))
+      : APP_STATE.bracketData.reduce((a, b) => (b.x > a.x ? b : a));
+
+    if (!target) return;
+
+    const cardEl = canvas.querySelector(`.match-card[data-id="${target.id}"]`);
+    const w = cardEl ? cardEl.offsetWidth : 210;
+    const h = cardEl ? cardEl.offsetHeight : 100;
+    const trophyW = 130;
+    const trophyH = 110;
+
+    let tx = target.x + w + 90;
+    let ty = target.y + (h - trophyH) / 2;
+    const maxX = canvas.clientWidth - trophyW - 8;
+    const maxY = canvas.clientHeight - trophyH - 8;
+    tx = Math.max(8, Math.min(maxX, tx));
+    ty = Math.max(8, Math.min(maxY, ty));
+
+    trophy.style.left = tx + 'px';
+    trophy.style.top = ty + 'px';
+
+    trophy.dataset.fromId = finals.length ? target.id : '';
+  },
 
   drawLines() {
     const canvas = document.getElementById('bracket-canvas');
@@ -662,7 +878,7 @@ window.Bracket = {
       </div>
 
       <div class="flex justify-center mb-2">
-        <img src="${CONFIG.DEFAULT_TROPHY}" class="h-16 object-contain opacity-85" alt="Piala">
+        <img src="${Bracket.getTrophySrc()}" class="h-16 object-contain opacity-85" alt="Piala">
       </div>
 
       <div class="detail-pitch-wrap">

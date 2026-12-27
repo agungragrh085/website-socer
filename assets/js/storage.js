@@ -1,4 +1,8 @@
 window.StorageService = {
+  getCustomTrophyKey() {
+    return (CONFIG.STORAGE_KEYS && CONFIG.STORAGE_KEYS.CUSTOM_TROPHY) || 'unwahas_custom_trophy_v1';
+  },
+
   load() {
     try {
       const rawMatches = localStorage.getItem(CONFIG.STORAGE_KEYS.MATCHES);
@@ -19,7 +23,7 @@ window.StorageService = {
         ? Utils.safeJsonParse(rawFav, [])
         : [];
 
-      APP_STATE.customTrophy = localStorage.getItem(CONFIG.STORAGE_KEYS.CUSTOM_TROPHY) || null;
+      APP_STATE.customTrophy = localStorage.getItem(StorageService.getCustomTrophyKey()) || null;
 
       APP_STATE.uiState = rawUi !== null
         ? Utils.safeJsonParse(rawUi, {})
@@ -34,12 +38,14 @@ window.StorageService = {
         APP_STATE.bracketData = [];
       }
 
-      // ==== BERSIHKAN DATA DUMMY "FINAL PIALA DUNIA" & FUTSAL DEFAULT ====
+      // Bersihkan data dummy Piala Dunia / Futsal default lama
       delete APP_STATE.matchesData['m_default'];
       delete APP_STATE.matchesData['m_futsal_default'];
 
-      const dummyBracketIds = ['g1', 'g2', 'r16a', 'r16b', 'qf1', 'qf2', 'sf1', 'sf2', 'f1',
-        'mnode_m_default', 'mnode_m_futsal_default'];
+      const dummyBracketIds = [
+        'g1', 'g2', 'r16a', 'r16b', 'qf1', 'qf2', 'sf1', 'sf2', 'f1',
+        'mnode_m_default', 'mnode_m_futsal_default'
+      ];
 
       APP_STATE.bracketData = APP_STATE.bracketData.filter(n =>
         !dummyBracketIds.includes(n.id) &&
@@ -47,10 +53,18 @@ window.StorageService = {
         n.matchId !== 'm_futsal_default'
       );
 
-      // Perbaiki hanya jika struktur formasi rusak/kosong
+      // Migrasi piala lama berbasis Piala Dunia ke piala default/custom baru
       Object.keys(APP_STATE.matchesData).forEach(id => {
         const m = APP_STATE.matchesData[id];
         if (!m) return;
+
+        if (m.trophyImg && m.trophyImg.includes('2022_FIFA_World_Cup')) {
+          m.trophyImg = '';
+        }
+        if (m.compLogo && m.compLogo.includes('2022_FIFA_World_Cup')) {
+          m.compLogo = '';
+        }
+
         const cat = m.category || 'sepakbola';
         if (!m.formation || !Array.isArray(m.formation.A) || !Array.isArray(m.formation.B) ||
             (m.formation.A.length === 0 && m.formation.B.length === 0)) {
@@ -94,6 +108,17 @@ window.StorageService = {
       category: APP_STATE.currentCategory || 'live',
       currentMatchId: APP_STATE.currentMatchId || null
     });
+
+    try {
+      const key = StorageService.getCustomTrophyKey();
+      if (APP_STATE.customTrophy) {
+        localStorage.setItem(key, APP_STATE.customTrophy);
+      } else {
+        localStorage.removeItem(key);
+      }
+    } catch (e) {
+      console.warn('[Storage] Gagal simpan piala custom', e);
+    }
   },
 
   saveSession() {
@@ -106,22 +131,5 @@ window.StorageService = {
     } catch (err) {
       console.warn('[Storage] Gagal simpan sesi:', err);
     }
-    try {
-      if (APP_STATE.customTrophy) {
-        localStorage.setItem(CONFIG.STORAGE_KEYS.CUSTOM_TROPHY, APP_STATE.customTrophy);
-      } else {
-        localStorage.removeItem(CONFIG.STORAGE_KEYS.CUSTOM_TROPHY);
-      }
-    } catch (e) {
-      console.warn('[Storage] Gagal simpan piala custom', e);
-    }
-
-      Object.keys(APP_STATE.matchesData).forEach(id => {
-      const m = APP_STATE.matchesData[id];
-      if (m && m.trophyImg && m.trophyImg.includes('2022_FIFA_World_Cup')) {
-        m.trophyImg = '';
-      }
-      if (m && m.compLogo && m.compLogo.includes('2022_FIFA_World_Cup')) {
-        m.compLogo = '';
-      }
-    });
+  }
+};

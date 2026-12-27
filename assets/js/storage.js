@@ -19,6 +19,8 @@ window.StorageService = {
         ? Utils.safeJsonParse(rawFav, [])
         : [];
 
+      APP_STATE.customTrophy = localStorage.getItem(CONFIG.STORAGE_KEYS.CUSTOM_TROPHY) || null;
+
       APP_STATE.uiState = rawUi !== null
         ? Utils.safeJsonParse(rawUi, {})
         : {};
@@ -104,5 +106,22 @@ window.StorageService = {
     } catch (err) {
       console.warn('[Storage] Gagal simpan sesi:', err);
     }
-  }
-};
+    try {
+      if (APP_STATE.customTrophy) {
+        localStorage.setItem(CONFIG.STORAGE_KEYS.CUSTOM_TROPHY, APP_STATE.customTrophy);
+      } else {
+        localStorage.removeItem(CONFIG.STORAGE_KEYS.CUSTOM_TROPHY);
+      }
+    } catch (e) {
+      console.warn('[Storage] Gagal simpan piala custom', e);
+    }
+
+      Object.keys(APP_STATE.matchesData).forEach(id => {
+      const m = APP_STATE.matchesData[id];
+      if (m && m.trophyImg && m.trophyImg.includes('2022_FIFA_World_Cup')) {
+        m.trophyImg = '';
+      }
+      if (m && m.compLogo && m.compLogo.includes('2022_FIFA_World_Cup')) {
+        m.compLogo = '';
+      }
+    });

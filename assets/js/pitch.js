@@ -26,45 +26,81 @@ window.Pitch = {
     },
     '4-2-2-2': {
       positions: [
-        { x: 50, y: 90 }, // Kiper
-        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 }, // Bek 4
-        { x: 34, y: 70 }, { x: 66, y: 70 }, // Double Pivot (2)
-        { x: 20, y: 61 }, { x: 80, y: 61 }, // Gelandang Serang / Sayap (2)
-        { x: 38, y: 53 }, { x: 62, y: 53 } // 2 Striker
+        { x: 50, y: 90 },
+        { x: 15, y: 79 }, { x: 38, y: 80 }, { x: 62, y: 80 }, { x: 85, y: 79 },
+        { x: 34, y: 70 }, { x: 66, y: 70 },
+        { x: 20, y: 61 }, { x: 80, y: 61 },
+        { x: 38, y: 53 }, { x: 62, y: 53 }
       ]
     }
   },
+
+  FUTSAL_TEMPLATES: {
+    '1-2-1': {
+      positions: [
+        { x: 50, y: 88 }, // Kiper
+        { x: 50, y: 73 }, // Anchor
+        { x: 22, y: 61 }, { x: 78, y: 61 }, // Flank
+        { x: 50, y: 55 } // Pivot
+      ]
+    },
+    '2-2': {
+      positions: [
+        { x: 50, y: 88 }, // Kiper
+        { x: 30, y: 72 }, { x: 70, y: 72 }, // 2 Bek
+        { x: 34, y: 56 }, { x: 66, y: 56 } // 2 Penyerang
+      ]
+    },
+    '2-1-1': {
+      positions: [
+        { x: 50, y: 88 }, // Kiper
+        { x: 25, y: 74 }, { x: 75, y: 74 }, // 2 Bek
+        { x: 50, y: 65 }, // 1 Gelandang
+        { x: 50, y: 55 } // 1 Pivot
+      ]
+    }
+  },
+
+  getTemplatesForCategory(category) {
+    return category === 'futsal' ? Pitch.FUTSAL_TEMPLATES : Pitch.FOOTBALL_TEMPLATES;
+  },
+
+  getDefaultTemplateKey(category) {
+    return category === 'futsal' ? '1-2-1' : '4-3-3';
+  },
+
   mirrorForTeamB(pos) {
     return { x: pos.x, y: 100 - pos.y };
   },
 
   getDefaultFormation(category = 'sepakbola') {
-    if (category === 'futsal') {
+    const isFutsal = category === 'futsal';
+    const tplKey = Pitch.getDefaultTemplateKey(category);
+    const templates = Pitch.getTemplatesForCategory(category);
+    const tpl = templates[tplKey].positions;
+
+    if (isFutsal) {
+      const namesA = ['Kiper A', 'Anchor A', 'Flank Kiri A', 'Flank Kanan A', 'Pivot A'];
+      const namesB = ['Kiper B', 'Anchor B', 'Flank Kiri B', 'Flank Kanan B', 'Pivot B'];
       return {
-        templateName: 'Futsal',
-        A: [
-          { name: 'Kiper A', x: 50, y: 88, rating: '7.0' },
-          { name: 'Anchor A', x: 50, y: 72, rating: '7.5' },
-          { name: 'Flank Kiri A', x: 22, y: 61, rating: '7.2' },
-          { name: 'Flank Kanan A', x: 78, y: 61, rating: '7.2' },
-          { name: 'Pivot A', x: 50, y: 56, rating: '8.0' }
-        ],
-        B: [
-          { name: 'Kiper B', x: 50, y: 12, rating: '7.0' },
-          { name: 'Anchor B', x: 50, y: 28, rating: '7.5' },
-          { name: 'Flank Kiri B', x: 22, y: 39, rating: '7.2' },
-          { name: 'Flank Kanan B', x: 78, y: 39, rating: '7.2' },
-          { name: 'Pivot B', x: 50, y: 44, rating: '8.0' }
-        ]
+        templateName: tplKey,
+        templateNameA: tplKey,
+        templateNameB: tplKey,
+        A: tpl.map((pos, i) => ({ name: namesA[i], x: pos.x, y: pos.y, rating: '7.0' })),
+        B: tpl.map((pos, i) => {
+          const m = Pitch.mirrorForTeamB(pos);
+          return { name: namesB[i], x: m.x, y: m.y, rating: '7.0' };
+        })
       };
     }
 
-    const tpl = Pitch.FOOTBALL_TEMPLATES['4-3-3'].positions;
     const namesA = ['Kiper A', 'Bek Kiri A', 'Bek Tengah A1', 'Bek Tengah A2', 'Bek Kanan A', 'Gelandang A1', 'Gelandang A2', 'Gelandang A3', 'Sayap Kiri A', 'Striker A', 'Sayap Kanan A'];
     const namesB = ['Kiper B', 'Bek Kiri B', 'Bek Tengah B1', 'Bek Tengah B2', 'Bek Kanan B', 'Gelandang B1', 'Gelandang B2', 'Gelandang B3', 'Sayap Kiri B', 'Striker B', 'Sayap Kanan B'];
 
     return {
-      templateName: '4-3-3',
+      templateName: tplKey,
+      templateNameA: tplKey,
+      templateNameB: tplKey,
       A: tpl.map((pos, i) => ({ name: namesA[i], x: pos.x, y: pos.y, rating: '6.8' })),
       B: tpl.map((pos, i) => {
         const m = Pitch.mirrorForTeamB(pos);
@@ -92,30 +128,53 @@ window.Pitch = {
     const match = APP_STATE.matchesData[APP_STATE.currentMatchId];
     if (!match) return;
     const copy = JSON.parse(JSON.stringify(APP_STATE.tempFormation));
-    copy.templateName = APP_STATE.currentFormationTemplate || copy.templateName || '4-3-3';
+    copy.templateNameA = APP_STATE.currentFormationTemplateA || copy.templateNameA || '4-3-3';
+    copy.templateNameB = APP_STATE.currentFormationTemplateB || copy.templateNameB || '4-3-3';
+    copy.templateName = copy.templateNameA;
     match.formation = copy;
     StorageService.save();
   },
 
-  applyFormationTemplate(templateKey) {
-    const tpl = Pitch.FOOTBALL_TEMPLATES[templateKey];
+  applyFormationTemplate(templateKey, team = 'BOTH') {
+    const cat = Pitch.getCurrentCategory();
+    const templates = Pitch.getTemplatesForCategory(cat);
+    const tpl = templates[templateKey];
     if (!tpl) return;
-    APP_STATE.currentFormationTemplate = templateKey;
 
-    ['A', 'B'].forEach(team => {
-      if (!Array.isArray(APP_STATE.tempFormation[team])) APP_STATE.tempFormation[team] = [];
-      while (APP_STATE.tempFormation[team].length < 11) {
-        APP_STATE.tempFormation[team].push({ name: 'Pemain Baru', x: 50, y: team === 'A' ? 60 : 40, rating: '6.5' });
+    const targetCount = cat === 'futsal' ? 5 : 11;
+    const teams = team === 'BOTH' ? ['A', 'B'] : [team];
+
+    teams.forEach(t => {
+      if (t === 'A') APP_STATE.currentFormationTemplateA = templateKey;
+      else APP_STATE.currentFormationTemplateB = templateKey;
+
+      if (!Array.isArray(APP_STATE.tempFormation[t])) APP_STATE.tempFormation[t] = [];
+
+      // Sesuaikan jumlah pemain jika berubah kategori (11 <-> 5)
+      while (APP_STATE.tempFormation[t].length < targetCount) {
+        APP_STATE.tempFormation[t].push({
+          name: `Pemain ${t}${APP_STATE.tempFormation[t].length + 1}`,
+          x: 50,
+          y: t === 'A' ? 60 : 40,
+          rating: '6.5'
+        });
       }
-      APP_STATE.tempFormation[team].forEach((player, idx) => {
+      if (APP_STATE.tempFormation[t].length > targetCount) {
+        APP_STATE.tempFormation[t] = APP_STATE.tempFormation[t].slice(0, targetCount);
+      }
+
+      APP_STATE.tempFormation[t].forEach((player, idx) => {
         const base = tpl.positions[idx] || tpl.positions[tpl.positions.length - 1];
-        const target = team === 'A' ? base : Pitch.mirrorForTeamB(base);
+        const target = t === 'A' ? base : Pitch.mirrorForTeamB(base);
         player.x = target.x;
         player.y = target.y;
       });
     });
 
-    APP_STATE.tempFormation.templateName = templateKey;
+    APP_STATE.tempFormation.templateNameA = APP_STATE.currentFormationTemplateA || Pitch.getDefaultTemplateKey(cat);
+    APP_STATE.tempFormation.templateNameB = APP_STATE.currentFormationTemplateB || Pitch.getDefaultTemplateKey(cat);
+    APP_STATE.tempFormation.templateName = APP_STATE.tempFormation.templateNameA;
+
     Pitch.persistFormationToMatch();
     Pitch.animateAdminPitchToFormation();
     Pitch.updateTemplateButtonsUI();
@@ -142,17 +201,58 @@ window.Pitch = {
     }
   },
 
+  renderFormationTemplateBar(category) {
+    const bar = document.getElementById('formation-template-bar');
+    if (!bar) return;
+
+    const templates = Pitch.getTemplatesForCategory(category);
+    const keys = Object.keys(templates);
+
+    const activeA = APP_STATE.currentFormationTemplateA || keys[0];
+    const activeB = APP_STATE.currentFormationTemplateB || keys[0];
+
+    const buildRow = (team, label, activeKey, colorClass) => {
+      const btns = keys.map(k => {
+        const isActive = k === activeKey;
+        return `<button type="button" data-formation-team="${team}" data-formation-tpl="${k}" onclick="Pitch.applyFormationTemplate('${k}','${team}')"
+          class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${isActive ? 'bg-amber-500 text-black border-amber-400' : 'bg-[#0f172a] text-gray-300 border-slate-700'}">${k}</button>`;
+      }).join('');
+
+      return `
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-bold ${colorClass} min-w-[46px]">${label}:</span>
+          ${btns}
+        </div>
+      `;
+    };
+
+    bar.innerHTML = `
+      ${buildRow('A', 'Tim A', activeA, 'text-emerald-400')}
+      ${buildRow('B', 'Tim B', activeB, 'text-sky-400')}
+    `;
+  },
+
   updateTemplateButtonsUI() {
-    const active = APP_STATE.currentFormationTemplate || '4-3-3';
+    const activeA = APP_STATE.currentFormationTemplateA || '4-3-3';
+    const activeB = APP_STATE.currentFormationTemplateB || '4-3-3';
+
     document.querySelectorAll('[data-formation-tpl]').forEach(btn => {
-      const isActive = btn.getAttribute('data-formation-tpl') === active;
+      const team = btn.getAttribute('data-formation-team');
+      const tpl = btn.getAttribute('data-formation-tpl');
+      const isActive = team === 'A' ? tpl === activeA : tpl === activeB;
+
       btn.classList.toggle('bg-amber-500', isActive);
       btn.classList.toggle('text-black', isActive);
       btn.classList.toggle('border-amber-400', isActive);
       btn.classList.toggle('bg-[#0f172a]', !isActive);
       btn.classList.toggle('text-gray-300', !isActive);
-      btn.classList.toggle('border-gray-600', !isActive);
+      btn.classList.toggle('border-slate-700', !isActive);
     });
+
+    const badgeA = document.getElementById('admin-formationA-badge');
+    const badgeB = document.getElementById('admin-formationB-badge');
+    if (badgeA) badgeA.innerText = activeA;
+    if (badgeB) badgeB.innerText = activeB;
   },
 
   renderUser(formation, category) {
@@ -172,11 +272,7 @@ window.Pitch = {
     const cat = category || Pitch.getCurrentCategory();
     Pitch.applyPitchBackground(pitch, cat);
 
-    const tplBar = document.getElementById('formation-template-bar');
-    if (tplBar) {
-      tplBar.classList.toggle('hidden', cat !== 'sepakbola');
-      tplBar.classList.toggle('flex', cat === 'sepakbola');
-    }
+    Pitch.renderFormationTemplateBar(cat);
 
     pitch.innerHTML = '';
     APP_STATE.tempFormation.A.forEach((p, idx) => pitch.appendChild(Pitch.createElement(p, 'A', true, idx)));

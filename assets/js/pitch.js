@@ -38,25 +38,25 @@ window.Pitch = {
   FUTSAL_TEMPLATES: {
     '1-2-1': {
       positions: [
-        { x: 50, y: 88 }, // Kiper
-        { x: 50, y: 73 }, // Anchor
-        { x: 22, y: 61 }, { x: 78, y: 61 }, // Flank
-        { x: 50, y: 55 } // Pivot
+        { x: 50, y: 88 },
+        { x: 50, y: 73 },
+        { x: 22, y: 61 }, { x: 78, y: 61 },
+        { x: 50, y: 55 }
       ]
     },
     '2-2': {
       positions: [
-        { x: 50, y: 88 }, // Kiper
-        { x: 30, y: 72 }, { x: 70, y: 72 }, // 2 Bek
-        { x: 34, y: 56 }, { x: 66, y: 56 } // 2 Penyerang
+        { x: 50, y: 88 },
+        { x: 30, y: 72 }, { x: 70, y: 72 },
+        { x: 34, y: 56 }, { x: 66, y: 56 }
       ]
     },
     '2-1-1': {
       positions: [
-        { x: 50, y: 88 }, // Kiper
-        { x: 25, y: 74 }, { x: 75, y: 74 }, // 2 Bek
-        { x: 50, y: 65 }, // 1 Gelandang
-        { x: 50, y: 55 } // 1 Pivot
+        { x: 50, y: 88 },
+        { x: 25, y: 74 }, { x: 75, y: 74 },
+        { x: 50, y: 65 },
+        { x: 50, y: 55 }
       ]
     }
   },
@@ -69,10 +69,11 @@ window.Pitch = {
     return category === 'futsal' ? '1-2-1' : '4-3-3';
   },
 
-  mirrorForTeamB(pos) {
+  mirrorY(pos) {
     return { x: pos.x, y: 100 - pos.y };
   },
 
+  // Tim A = ATAS (dicerminkan), Tim B = BAWAH (posisi dasar)
   getDefaultFormation(category = 'sepakbola') {
     const isFutsal = category === 'futsal';
     const tplKey = Pitch.getDefaultTemplateKey(category);
@@ -82,15 +83,19 @@ window.Pitch = {
     if (isFutsal) {
       const namesA = ['Kiper A', 'Anchor A', 'Flank Kiri A', 'Flank Kanan A', 'Pivot A'];
       const namesB = ['Kiper B', 'Anchor B', 'Flank Kiri B', 'Flank Kanan B', 'Pivot B'];
+
       return {
         templateName: tplKey,
         templateNameA: tplKey,
         templateNameB: tplKey,
-        A: tpl.map((pos, i) => ({ name: namesA[i], x: pos.x, y: pos.y, rating: '7.0' })),
-        B: tpl.map((pos, i) => {
-          const m = Pitch.mirrorForTeamB(pos);
-          return { name: namesB[i], x: m.x, y: m.y, rating: '7.0' };
-        })
+        // Tim A di ATAS (mirror), Tim B di BAWAH (base)
+        A: tpl.map((pos, i) => {
+          const m = Pitch.mirrorY(pos);
+          return { name: namesA[i], x: m.x, y: m.y, rating: '7.0' };
+        }),
+        B: tpl.map((pos, i) => ({
+          name: namesB[i], x: pos.x, y: pos.y, rating: '7.0'
+        }))
       };
     }
 
@@ -101,11 +106,13 @@ window.Pitch = {
       templateName: tplKey,
       templateNameA: tplKey,
       templateNameB: tplKey,
-      A: tpl.map((pos, i) => ({ name: namesA[i], x: pos.x, y: pos.y, rating: '6.8' })),
-      B: tpl.map((pos, i) => {
-        const m = Pitch.mirrorForTeamB(pos);
-        return { name: namesB[i], x: m.x, y: m.y, rating: '6.8' };
-      })
+      A: tpl.map((pos, i) => {
+        const m = Pitch.mirrorY(pos);
+        return { name: namesA[i], x: m.x, y: m.y, rating: '6.8' };
+      }),
+      B: tpl.map((pos, i) => ({
+        name: namesB[i], x: pos.x, y: pos.y, rating: '6.8'
+      }))
     };
   },
 
@@ -150,12 +157,11 @@ window.Pitch = {
 
       if (!Array.isArray(APP_STATE.tempFormation[t])) APP_STATE.tempFormation[t] = [];
 
-      // Sesuaikan jumlah pemain jika berubah kategori (11 <-> 5)
       while (APP_STATE.tempFormation[t].length < targetCount) {
         APP_STATE.tempFormation[t].push({
           name: `Pemain ${t}${APP_STATE.tempFormation[t].length + 1}`,
           x: 50,
-          y: t === 'A' ? 60 : 40,
+          y: t === 'A' ? 40 : 60,
           rating: '6.5'
         });
       }
@@ -165,7 +171,8 @@ window.Pitch = {
 
       APP_STATE.tempFormation[t].forEach((player, idx) => {
         const base = tpl.positions[idx] || tpl.positions[tpl.positions.length - 1];
-        const target = t === 'A' ? base : Pitch.mirrorForTeamB(base);
+        // Tim A = ATAS (mirror), Tim B = BAWAH (base)
+        const target = t === 'A' ? Pitch.mirrorY(base) : base;
         player.x = target.x;
         player.y = target.y;
       });
@@ -233,8 +240,10 @@ window.Pitch = {
   },
 
   updateTemplateButtonsUI() {
-    const activeA = APP_STATE.currentFormationTemplateA || '4-3-3';
-    const activeB = APP_STATE.currentFormationTemplateB || '4-3-3';
+    const cat = Pitch.getCurrentCategory();
+    const defTpl = Pitch.getDefaultTemplateKey(cat);
+    const activeA = APP_STATE.currentFormationTemplateA || defTpl;
+    const activeB = APP_STATE.currentFormationTemplateB || defTpl;
 
     document.querySelectorAll('[data-formation-tpl]').forEach(btn => {
       const team = btn.getAttribute('data-formation-team');
@@ -394,7 +403,7 @@ window.Pitch = {
   },
 
   addPlayer(team) {
-    const defaultY = team === 'A' ? 85 : 15;
+    const defaultY = team === 'A' ? 20 : 80;
     APP_STATE.tempFormation[team].push({ name: 'Pemain Baru', x: 50, y: defaultY, rating: '6.0' });
     Pitch.persistFormationToMatch();
     Pitch.renderAdmin();

@@ -26,7 +26,7 @@ window.Admin = {
       if (window.App && App.syncMobileDrawerUI) App.syncMobileDrawerUI();
       StorageService.save();
     } else {
-      alert('Password Salah! (' + CONFIG.ADMIN_PASSWORD + ')');
+      alert('Password Salah!');
     }
     if (passInput) passInput.value = '';
   },
@@ -72,9 +72,10 @@ window.Admin = {
   },
 
   onCategoryChange(category) {
+    const defTpl = Pitch.getDefaultTemplateKey(category);
     APP_STATE.tempFormation = Pitch.getDefaultFormation(category);
-    if (category === 'sepakbola') APP_STATE.currentFormationTemplate = '4-3-3';
-    else APP_STATE.currentFormationTemplate = 'Futsal';
+    APP_STATE.currentFormationTemplateA = defTpl;
+    APP_STATE.currentFormationTemplateB = defTpl;
     Pitch.persistFormationToMatch();
     Pitch.renderAdmin(category);
     Admin.bindLiveFormAutoSave();

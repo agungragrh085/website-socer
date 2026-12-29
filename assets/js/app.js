@@ -35,7 +35,6 @@ window.App = {
     }, 60000);
   },
 
-  // Style tambahan agar drawer HP (gaya gambar 3) & badge piala langsung aktif
   injectDynamicStyles() {
     if (document.getElementById('uwh-dynamic-style')) return;
     const style = document.createElement('style');
@@ -74,6 +73,11 @@ window.App = {
         font-weight: 700;
         padding: 2px 6px;
         cursor: pointer;
+      }
+      .history-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
       }
       .mobile-drawer-backdrop {
         position: fixed;
@@ -132,19 +136,21 @@ window.App = {
         font-size: 13px;
         font-weight: 600;
         text-decoration: none;
-        transition: background 0.2s, color 0.2s;
+        transition: background 0.2s, color 0.2s, border-color 0.2s;
+        border: 1px solid transparent;
       }
       .mobile-drawer-item:hover {
-        background: rgba(255, 255, 255, 0.05);
-        color: #fff;
+        background: rgba(251, 191, 36, 0.08);
+        color: #fbbf24;
       }
       .mobile-drawer-item.active {
-        background: #22c55e;
-        color: #052e16;
+        background: rgba(245, 158, 11, 0.16);
+        color: #fbbf24;
         font-weight: 800;
+        border: 1px solid rgba(251, 191, 36, 0.35);
       }
       .mobile-drawer-item.active i {
-        color: #052e16;
+        color: #fbbf24;
       }
       .mobile-drawer-divider {
         height: 1px;
@@ -183,8 +189,8 @@ window.App = {
         width: 100%;
         text-align: left;
       }
-      .mobile-drawer-action.login { color: #22c55e; }
-      .mobile-drawer-action.login:hover { background: rgba(34, 197, 94, 0.12); }
+      .mobile-drawer-action.login { color: #fbbf24; }
+      .mobile-drawer-action.login:hover { background: rgba(251, 191, 36, 0.12); }
       .mobile-drawer-action.logout { color: #f87171; }
       .mobile-drawer-action.logout:hover { background: rgba(239, 68, 68, 0.12); }
     `;
@@ -192,7 +198,6 @@ window.App = {
   },
 
   ensureMobileDrawer() {
-    // Sembunyikan menu lama jika masih ada
     const oldMenu = document.getElementById('mobile-menu');
     if (oldMenu) oldMenu.style.display = 'none';
 
@@ -257,7 +262,6 @@ window.App = {
       document.body.appendChild(drawer);
     }
 
-    // Bind tombol hamburger yang ada di navbar
     const btnHam = document.getElementById('btn-hamburger');
     if (btnHam) {
       btnHam.onclick = () => App.toggleMobileMenu(true);
@@ -415,9 +419,8 @@ window.App = {
     App.updateCategoryUI();
 
     const status = Utils.getAutoStatus(data);
-    const timeStart = Utils.formatTime(data.scheduleStart);
-    const timeEnd = Utils.formatTime(data.scheduleEnd);
-    const matchDate = Utils.formatDate(data.scheduleStart);
+    const info = Utils.getScheduleInfo(data);
+    const matchDate = `${info.dateStr} • ${info.timeRange}`;
     const trophySrc = data.trophyImg || (window.Bracket ? Bracket.getTrophySrc() : CONFIG.DEFAULT_TROPHY);
     const category = data.category || 'sepakbola';
 
@@ -443,7 +446,9 @@ window.App = {
         APP_STATE.tempFormation = JSON.parse(JSON.stringify(data.formation));
       }
 
-      APP_STATE.currentFormationTemplate = (data.formation && data.formation.templateName) || (category === 'futsal' ? 'Futsal' : '4-3-3');
+      const defTpl = Pitch.getDefaultTemplateKey(category);
+      APP_STATE.currentFormationTemplateA = (data.formation && data.formation.templateNameA) || (data.formation && data.formation.templateName) || defTpl;
+      APP_STATE.currentFormationTemplateB = (data.formation && data.formation.templateNameB) || (data.formation && data.formation.templateName) || defTpl;
 
       document.getElementById('admin-teamA-label').innerText = data.teamA;
       document.getElementById('admin-teamB-label').innerText = data.teamB;
@@ -464,17 +469,15 @@ window.App = {
       document.getElementById('user-logoB').src = data.logoB || CONFIG.DEFAULT_LOGO;
       document.getElementById('user-teamB-sm').innerText = data.teamB;
       document.getElementById('user-logoB-sm').src = data.logoB || CONFIG.DEFAULT_LOGO;
-      document.getElementById('user-time-range').innerText = `${timeStart} - ${timeEnd}`;
+      document.getElementById('user-time-range').innerText = matchDate;
       UI.updateStatusDisplay('user-status', status);
 
-      if (category === 'sepakbola') {
-        const tplName = (data.formation && data.formation.templateName) || '4-3-3';
-        document.getElementById('user-formationA').innerText = tplName;
-        document.getElementById('user-formationB').innerText = tplName;
-      } else {
-        document.getElementById('user-formationA').innerText = 'Futsal (5 Pemain)';
-        document.getElementById('user-formationB').innerText = 'Futsal (5 Pemain)';
-      }
+      const defTpl = Pitch.getDefaultTemplateKey(category);
+      const tplA = (data.formation && (data.formation.templateNameA || data.formation.templateName)) || defTpl;
+      const tplB = (data.formation && (data.formation.templateNameB || data.formation.templateName)) || defTpl;
+
+      document.getElementById('user-formationA').innerText = category === 'futsal' ? `Futsal ${tplA}` : tplA;
+      document.getElementById('user-formationB').innerText = category === 'futsal' ? `Futsal ${tplB}` : tplB;
 
       const formData = (data.formation && data.formation.A.length > 0) ? data.formation : Pitch.getDefaultFormation(category);
       Pitch.renderUser(formData, category);

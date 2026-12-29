@@ -456,7 +456,16 @@ window.App = {
       Admin.bindLiveFormAutoSave();
       App.switchPage('admin');
     } else {
-      document.getElementById('user-comp-logo').src = data.compLogo || '';
+      const compLogoEl = document.getElementById('user-comp-logo');
+      if (compLogoEl) {
+        if (data.compLogo && data.compLogo.trim() !== '') {
+          compLogoEl.src = data.compLogo;
+          compLogoEl.style.display = 'block';
+        } else {
+          compLogoEl.removeAttribute('src');
+          compLogoEl.style.display = 'none';
+        }
+      }
       document.getElementById('user-competition').innerText = data.competition;
       document.getElementById('user-date').innerText = matchDate;
       document.getElementById('user-trophy').src = trophySrc;

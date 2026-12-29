@@ -10,6 +10,20 @@ window.Utils = {
     return 'upcoming';
   },
 
+  getScheduleInfo(match) {
+    const status = Utils.getAutoStatus(match);
+    const dateStr = Utils.formatShortDate(match ? match.scheduleStart : null);
+    const timeStart = Utils.formatTime(match ? match.scheduleStart : null);
+    const timeEnd = Utils.formatTime(match ? match.scheduleEnd : null);
+    const timeRange = `${timeStart} - ${timeEnd}`;
+
+    let label = 'AKAN DATANG';
+    if (status === 'live') label = 'LIVE HARI INI';
+    else if (status === 'finished') label = 'SELESAI';
+
+    return { status, dateStr, timeStart, timeEnd, timeRange, label };
+  },
+
   formatTime(dateStr) {
     if (!dateStr) return '--:--';
     const d = new Date(dateStr);

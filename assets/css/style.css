@@ -9,7 +9,7 @@ body {
   color: white;
 }
 
-/* Latar stadion tetap dipertahankan */
+/* Latar stadion */
 .bg-stadium {
   background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 1)),
     url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
@@ -30,7 +30,9 @@ body {
   color: #cbd5e1;
   white-space: nowrap;
 }
-.nav-tab:hover { color: #fbbf24; }
+.nav-tab:hover {
+  color: #fbbf24;
+}
 .nav-tab.active {
   color: #fbbf24 !important;
   font-weight: 700;
@@ -44,7 +46,9 @@ body {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.nav-scroll::-webkit-scrollbar { display: none; }
+.nav-scroll::-webkit-scrollbar {
+  display: none;
+}
 
 /* ================= LOGO & LIVE DOT ================= */
 .competition-logo,
@@ -60,7 +64,9 @@ body {
   object-fit: contain;
 }
 
-.live-dot { animation: pulse 1.5s infinite; }
+.live-dot {
+  animation: pulse 1.5s infinite;
+}
 @keyframes pulse {
   0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
   70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
@@ -104,13 +110,12 @@ body {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* Latar khusus lapangan futsal */
 .pitch-container.futsal-pitch {
   background-image: url('../img/futsal-court.svg');
   border-color: #334155;
 }
 
-/* Pemain ringkas agar tidak tabrakan */
+/* Pemain */
 .player-dot {
   position: absolute;
   width: 32px;
@@ -127,6 +132,8 @@ body {
   border: 2px solid rgba(255, 255, 255, 0.85);
   z-index: 10;
   background-color: #1e293b;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
     left 0.65s cubic-bezier(0.22, 1, 0.36, 1),
     top 0.65s cubic-bezier(0.22, 1, 0.36, 1),
@@ -137,8 +144,12 @@ body {
   z-index: 20;
   transform: translate(-50%, -50%) scale(1.08);
 }
-.player-dot.team-a { border-color: #10b981; }
-.player-dot.team-b { border-color: #3b82f6; }
+.player-dot.team-a {
+  border-color: #10b981;
+}
+.player-dot.team-b {
+  border-color: #3b82f6;
+}
 
 .player-avatar {
   width: 20px;
@@ -147,6 +158,7 @@ body {
   object-fit: cover;
   background: #fff;
 }
+
 .player-label {
   position: absolute;
   top: 32px;
@@ -169,6 +181,38 @@ body {
   font-size: 8px;
 }
 
+/* Input edit nama & rating langsung di lapangan */
+.player-label.editable {
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 2px 4px;
+}
+
+.player-name-input,
+.player-rating-input {
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font: inherit;
+  text-align: center;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  line-height: 1.1;
+  width: 64px;
+}
+.player-rating-input {
+  color: #fbbf24;
+  font-weight: 700;
+  width: 32px;
+}
+.player-name-input:focus,
+.player-rating-input:focus {
+  border-bottom: 1px solid #fbbf24;
+  background: rgba(15, 23, 42, 0.95);
+}
+
 .delete-btn {
   position: absolute;
   top: -5px;
@@ -186,7 +230,9 @@ body {
   border: 1px solid white;
   z-index: 30;
 }
-body.is-admin .delete-btn { display: flex; }
+body.is-admin .delete-btn {
+  display: flex;
+}
 
 /* ================= BAGAN FREE CANVAS ================= */
 .bracket-wrapper {
@@ -224,12 +270,12 @@ body.is-admin .delete-btn { display: flex; }
   background: rgba(15, 23, 42, 0.96);
   border: 1px solid rgba(71, 85, 105, 0.75);
   border-radius: 10px;
-  padding: 8px 10px 10px;
+  padding: 30px 10px 10px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
   z-index: 10;
-  overflow: hidden;
+  overflow: visible;
 }
 .match-card:hover {
   border-color: #fbbf24;
@@ -242,6 +288,10 @@ body.is-admin .delete-btn { display: flex; }
 .match-card.connecting-source {
   border-color: #38bdf8;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+}
+.match-card.connect-target-hover {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35) !important;
 }
 
 .match-card-round-tag {
@@ -269,7 +319,9 @@ body.is-admin .delete-btn { display: flex; }
   text-align: center;
   padding: 0;
 }
-.round-input:focus { border-bottom: 1px solid #fbbf24; }
+.round-input:focus {
+  border-bottom: 1px solid #fbbf24;
+}
 
 .match-date {
   font-size: 9px;
@@ -290,7 +342,9 @@ body.is-admin .delete-btn { display: flex; }
   margin-bottom: 5px;
   padding: 0;
 }
-.date-input:focus { border-bottom: 1px solid #fbbf24; }
+.date-input:focus {
+  border-bottom: 1px solid #fbbf24;
+}
 
 .match-team-row {
   display: flex;
@@ -325,7 +379,9 @@ body.is-admin .delete-btn { display: flex; }
   cursor: pointer;
   flex-shrink: 0;
 }
-.logo-edit-label input { display: none; }
+.logo-edit-label input {
+  display: none;
+}
 
 .match-team-name {
   font-size: 12px;
@@ -386,10 +442,11 @@ body.is-admin .delete-btn { display: flex; }
   margin: 0;
 }
 
-.card-delete-btn,
-.card-link-btn {
+/* Tombol hapus kartu bagan */
+.card-delete-btn {
   position: absolute;
-  top: -7px;
+  top: 4px;
+  right: 4px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -398,12 +455,34 @@ body.is-admin .delete-btn { display: flex; }
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  z-index: 20;
+  font-size: 9px;
+  z-index: 25;
   cursor: pointer;
+  background: #ef4444;
 }
-.card-delete-btn { right: -7px; background: #ef4444; }
-.card-link-btn { left: -7px; background: #0284c7; }
+
+/* Titik port sambung di KANAN-TENGAH kartu */
+.bracket-port {
+  position: absolute;
+  right: -9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fbbf24;
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+  cursor: crosshair;
+  z-index: 30;
+  touch-action: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.bracket-port:hover {
+  transform: translateY(-50%) scale(1.25);
+  background: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+}
 
 /* Tombol panah */
 .bracket-nav-btn {
@@ -461,6 +540,42 @@ body.is-admin .delete-btn { display: flex; }
   color: #fbbf24;
 }
 
+/* Piala bisa diklik di Mode Admin */
+.trophy-final-box.admin-trophy {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.trophy-final-box.admin-trophy:hover {
+  transform: translateY(-3px) scale(1.03);
+  border-color: #38bdf8;
+}
+.trophy-edit-badge {
+  position: absolute;
+  bottom: -10px;
+  background: #0284c7;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.trophy-reset-btn {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #ef4444;
+  color: #fff;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 700;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
 /* Modal detail bagan */
 .bracket-detail-modal {
   position: fixed;
@@ -473,7 +588,9 @@ body.is-admin .delete-btn { display: flex; }
   justify-content: center;
   padding: 16px;
 }
-.bracket-detail-modal.active { display: flex; }
+.bracket-detail-modal.active {
+  display: flex;
+}
 
 .bracket-detail-card {
   background: #1e293b;
@@ -522,41 +639,159 @@ body.is-admin .delete-btn { display: flex; }
   margin-top: 8px;
 }
 
-@media (max-width: 640px) {
-  .bracket-wrapper { max-height: 480px; }
-  .bracket-detail-card { padding: 16px; }
-  .bracket-detail-pitch { max-width: 240px; }
+/* ================= HISTORY SCROLL DI HP ================= */
+.history-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* ================= TAMBAHAN AKHIR (TANPA MENGHAPUS YANG LAMA) ================= */
-
-.player-dot {
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
+/* ================= MOBILE HAMBURGER DRAWER (TEMA AMBER/GOLD) ================= */
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  z-index: 95;
+  display: none;
+}
+.mobile-drawer-backdrop.active {
+  display: block;
 }
 
-.match-card {
-  padding-top: 30px;
+.mobile-drawer {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(82vw, 300px);
+  background: #0b141a;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 18px;
+  z-index: 96;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  transform: translateX(110%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mobile-drawer.open {
+  display: flex;
+  transform: translateX(0);
 }
 
-.card-delete-btn,
-.card-link-btn {
-  top: 6px;
-  width: 20px;
-  height: 20px;
-  font-size: 9px;
+.mobile-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
 }
-.card-delete-btn { right: 6px; }
-.card-link-btn { left: 6px; }
 
-.modal.active,
-.bracket-detail-modal.active {
+.mobile-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.mobile-drawer-item:hover {
+  background: rgba(251, 191, 36, 0.08);
+  color: #fbbf24;
+}
+.mobile-drawer-item.active {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  font-weight: 800;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+.mobile-drawer-item.active i {
+  color: #fbbf24;
+}
+
+.mobile-drawer-divider {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.16);
+  margin: 10px 6px;
+}
+
+.mobile-drawer-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.mobile-drawer-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #94a3b8;
+  font-size: 16px;
 }
 
+.mobile-drawer-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.mobile-drawer-action.login {
+  color: #fbbf24;
+}
+.mobile-drawer-action.login:hover {
+  background: rgba(251, 191, 36, 0.12);
+}
+.mobile-drawer-action.logout {
+  color: #f87171;
+}
+.mobile-drawer-action.logout:hover {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+/* ================= RESPONSIVE HP ================= */
 @media (max-width: 640px) {
+  .bracket-wrapper {
+    max-height: 480px;
+  }
+
+  .bracket-detail-card {
+    padding: 16px;
+  }
+
+  .bracket-detail-pitch {
+    max-width: 240px;
+  }
+
   .pitch-container {
     max-width: min(92vw, 350px);
     border-radius: 10px;
@@ -586,6 +821,18 @@ body.is-admin .delete-btn { display: flex; }
     font-size: 6.5px;
   }
 
+  .player-name-input {
+    width: 52px;
+  }
+
+  .player-rating-input {
+    width: 26px;
+  }
+
+  .player-label.editable {
+    padding: 1px 2px;
+  }
+
   .delete-btn {
     width: 14px;
     height: 14px;
@@ -605,237 +852,8 @@ body.is-admin .delete-btn { display: flex; }
   }
 
   #formation-template-bar button {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 9px;
+    padding-right: 9px;
     font-size: 11px;
   }
-}
-
-/* ================= PORT/TITIK SAMBUNG GAYA MANYCHAT ================= */
-.match-card {
-  overflow: visible !important;
-}
-
-.bracket-port {
-  position: absolute;
-  left: 50%;
-  bottom: -9px;
-  transform: translateX(-50%);
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fbbf24;
-  border: 2px solid #0f172a;
-  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
-  cursor: crosshair;
-  z-index: 30;
-  touch-action: none;
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-.bracket-port:hover {
-  transform: translateX(-50%) scale(1.25);
-  background: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
-}
-.match-card.connect-target-hover {
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35) !important;
-}
-
-/* Input nama & rating langsung di lapangan (tanpa popup) */
-.player-label.editable {
-  pointer-events: auto;
-  background: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(251, 191, 36, 0.35);
-  padding: 2px 4px;
-}
-
-.player-name-input,
-.player-rating-input {
-  background: transparent;
-  border: none;
-  color: #f8fafc;
-  font: inherit;
-  text-align: center;
-  padding: 0;
-  margin: 0;
-  outline: none;
-  line-height: 1.1;
-  width: 64px;
-}
-
-.player-rating-input {
-  color: #fbbf24;
-  font-weight: 700;
-  width: 32px;
-}
-
-.player-name-input:focus,
-.player-rating-input:focus {
-  border-bottom: 1px solid #fbbf24;
-  background: rgba(15, 23, 42, 0.95);
-}
-
-@media (max-width: 640px) {
-  .player-name-input { width: 52px; }
-  .player-rating-input { width: 26px; }
-  .player-label.editable { padding: 1px 2px; }
-}
-
-/* ================= PIALA BISA DIKLIK (ADMIN) ================= */
-.trophy-final-box.admin-trophy {
-  pointer-events: auto;
-  cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-.trophy-final-box.admin-trophy:hover {
-  transform: translateY(-3px) scale(1.03);
-  border-color: #38bdf8;
-}
-.trophy-edit-badge {
-  position: absolute;
-  bottom: -10px;
-  background: #0284c7;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-}
-.trophy-reset-btn {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  background: #ef4444;
-  color: #fff;
-  border: 1px solid #fff;
-  border-radius: 999px;
-  font-size: 8px;
-  font-weight: 700;
-  padding: 2px 6px;
-  cursor: pointer;
-}
-
-/* ================= MOBILE HAMBURGER DRAWER (GAYA GAMBAR 3) ================= */
-.mobile-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(3px);
-  z-index: 95;
-  display: none;
-}
-.mobile-drawer-backdrop.active {
-  display: block;
-}
-.mobile-drawer {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  bottom: 12px;
-  width: min(82vw, 300px);
-  background: #0b141a;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 18px;
-  z-index: 96;
-  display: none;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-  transform: translateX(110%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.mobile-drawer.open {
-  display: flex;
-  transform: translateX(0);
-}
-.mobile-drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-}
-.mobile-drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.mobile-drawer-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  color: #cbd5e1;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.2s, color 0.2s;
-}
-.mobile-drawer-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
-}
-.mobile-drawer-item.active {
-  background: #22c55e;
-  color: #052e16;
-  font-weight: 800;
-}
-.mobile-drawer-item.active i {
-  color: #052e16;
-}
-.mobile-drawer-divider {
-  height: 1px;
-  background: rgba(148, 163, 184, 0.16);
-  margin: 10px 6px;
-}
-.mobile-drawer-profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-}
-.mobile-drawer-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: #1e293b;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #94a3b8;
-  font-size: 16px;
-}
-.mobile-drawer-action {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  width: 100%;
-  text-align: left;
-}
-.mobile-drawer-action.login {
-  color: #22c55e;
-}
-.mobile-drawer-action.login:hover {
-  background: rgba(34, 197, 94, 0.12);
-}
-.mobile-drawer-action.logout {
-  color: #f87171;
-}
-.mobile-drawer-action.logout:hover {
-  background: rgba(239, 68, 68, 0.12);
 }
